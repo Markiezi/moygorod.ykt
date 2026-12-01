@@ -2,26 +2,19 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\DTO\Volunteers\VolunteerSignupDto;
 use App\Http\Controllers\Controller;
-use App\Models\VolunteerSignup;
-use Illuminate\Http\Request;
+use App\Http\Requests\Volunteers\StoreVolunteerRequest;
+use App\Services\VolunteerService;
+use Illuminate\Http\JsonResponse;
 
 class VolunteerController extends Controller
 {
-    public function store(Request $request)
+    public function store(StoreVolunteerRequest $request, VolunteerService $volunteerService): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
-            'email' => ['required', 'email', 'max:255'],
-            'message' => ['required', 'string', 'max:2000'],
-        ], [
-            'name.required' => 'Укажите имя.',
-            'email.required' => 'Укажите электронную почту.',
-            'email.email' => 'Почта указана неверно.',
-            'message.required' => 'Напишите, чем вы готовы помочь.',
-        ]);
+        $data = VolunteerSignupDto::fromRequest($request);
 
-        VolunteerSignup::create($data);
+        $volunteerService->register($data);
 
         return response()->json(['ok' => true], 201);
     }

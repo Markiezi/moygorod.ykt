@@ -2,98 +2,42 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\DTO\Initiatives\VoteInitiativeDto;
 use App\Http\Controllers\Controller;
-use App\Models\Ballot;
+use App\Http\Requests\Initiatives\VoteInitiativeRequest;
 use App\Models\Initiative;
+use App\Services\InitiativeService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class InitiativeController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, InitiativeService $initiativeService): JsonResponse
     {
         $userId = $request->user('sanctum')?->id;
-        $choices = $this->choicesFor($userId);
 
-        $items = Initiative::query()
-            ->orderByDesc('featured')
-            ->orderByDesc('closed_on')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (Initiative $item) => $item->present($choices[$item->id] ?? null));
-
-        return response()->json(['data' => $items]);
+        return response()->json(['data' => $initiativeService->index($userId)]);
     }
 
-    public function show(Request $request, Initiative $initiative)
+    public function show(Request $request, Initiative $initiative, InitiativeService $initiativeService): JsonResponse
     {
         $userId = $request->user('sanctum')?->id;
-        $choice = $userId
-            ? Ballot::query()->where('user_id', $userId)->where('initiative_id', $initiative->id)->value('choice')
-            : null;
 
-        return response()->json($initiative->present($choice));
+        return response()->json($initiativeService->show($initiative, $userId));
     }
 
-    public function vote(Request $request, Initiative $initiative)
+    public function vote(VoteInitiativeRequest $request, Initiative $initiative, InitiativeService $initiativeService): JsonResponse
     {
-        $data = $request->validate([
-            'choice' => ['required', 'in:support,against,abstain'],
-        ], [
-            'choice.required' => 'Выберите вариант.',
-            'choice.in' => 'Неизвестный вариант голосования.',
-        ]);
+        $data = VoteInitiativeDto::fromRequest($request);
 
-        if ($initiative->status !== 'active') {
+        $result = $initiativeService->vote($initiative, $request->user(), $data);
+
+        if ($result === null) {
             return response()->json([
                 'message' => 'Голосование по этой инициативе уже завершено.',
             ], 422);
         }
 
-        $user = $request->user();
-
-        DB::transaction(function () use ($initiative, $user, $data) {
-            $ballot = Ballot::query()
-                ->where('user_id', $user->id)
-                ->where('initiative_id', $initiative->id)
-                ->lockForUpdate()
-                ->first();
-
-            $column = $data['choice'].'_count';
-
-            if ($ballot) {
-                if ($ballot->choice === $data['choice']) {
-                    return;
-                }
-
-                $previous = $ballot->choice.'_count';
-                $initiative->decrement($previous);
-                $ballot->update(['choice' => $data['choice']]);
-            } else {
-                Ballot::create([
-                    'user_id' => $user->id,
-                    'initiative_id' => $initiative->id,
-                    'choice' => $data['choice'],
-                ]);
-            }
-
-            $initiative->increment($column);
-        });
-
-        $initiative->refresh();
-
-        return response()->json($initiative->present($data['choice']));
-    }
-
-    private function choicesFor(?int $userId): array
-    {
-        if (! $userId) {
-            return [];
-        }
-
-        return Ballot::query()
-            ->where('user_id', $userId)
-            ->pluck('choice', 'initiative_id')
-            ->all();
+        return response()->json($result);
     }
 }

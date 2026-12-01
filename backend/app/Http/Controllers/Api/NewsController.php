@@ -2,46 +2,26 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\DTO\News\NewsFilterDto;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\News\NewsIndexRequest;
 use App\Models\NewsArticle;
-use Illuminate\Http\Request;
+use App\Services\NewsService;
+use Illuminate\Http\JsonResponse;
 
 class NewsController extends Controller
 {
-    public function index(Request $request)
+    public function index(NewsIndexRequest $request, NewsService $newsService): JsonResponse
     {
-        $data = $request->validate([
-            'q' => ['nullable', 'string', 'max:120'],
-            'topic' => ['nullable', 'in:improvement,voting,people'],
-            'sort' => ['nullable', 'in:newest,oldest'],
-        ]);
-
-        $query = NewsArticle::query();
-
-        if (! empty($data['topic'])) {
-            $query->where('topic', $data['topic']);
-        }
-
-        if (! empty($data['q'])) {
-            $term = '%'.$data['q'].'%';
-            $query->where(function ($inner) use ($term) {
-                $inner->where('title_ru', 'ilike', $term)
-                    ->orWhere('title_sah', 'ilike', $term)
-                    ->orWhere('excerpt_ru', 'ilike', $term)
-                    ->orWhere('excerpt_sah', 'ilike', $term);
-            });
-        }
-
-        $sort = $data['sort'] ?? 'newest';
-        $query->orderBy('published_on', $sort === 'oldest' ? 'asc' : 'desc');
+        $filters = NewsFilterDto::fromRequest($request);
 
         return response()->json([
-            'data' => $query->get()->map(fn (NewsArticle $article) => $article->present()),
+            'data' => $newsService->index($filters),
         ]);
     }
 
-    public function show(NewsArticle $article)
+    public function show(NewsArticle $article, NewsService $newsService): JsonResponse
     {
-        return response()->json($article->present());
+        return response()->json($newsService->show($article));
     }
 }

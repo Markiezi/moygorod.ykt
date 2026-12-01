@@ -2,79 +2,48 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\DTO\Auth\LoginEmailDto;
+use App\DTO\Auth\RegisterUserDto;
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Http\Requests\Auth\LoginEmailRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Services\AuthService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
+    public function register(RegisterRequest $request, AuthService $authService): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
-        ], [
-            'name.required' => 'Укажите имя.',
-            'email.required' => 'Укажите электронную почту.',
-            'email.email' => 'Почта указана неверно.',
-            'email.unique' => 'Такая почта уже зарегистрирована.',
-            'password.required' => 'Придумайте пароль.',
-            'password.confirmed' => 'Пароли не совпадают.',
-            'password.min' => 'Пароль должен быть не короче 8 символов.',
-        ]);
+        $data = RegisterUserDto::fromRequest($request);
 
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => $data['password'],
-        ]);
-
-        return response()->json([
-            'token' => $user->createToken('web')->plainTextToken,
-            'user' => ['name' => $user->name, 'email' => $user->email],
-        ], 201);
+        return response()->json($authService->register($data), 201);
     }
 
-    public function login(Request $request)
+    public function login(LoginEmailRequest $request, AuthService $authService): JsonResponse
     {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ], [
-            'email.required' => 'Укажите электронную почту.',
-            'password.required' => 'Укажите пароль.',
-        ]);
+        $data = LoginEmailDto::fromRequest($request);
+        $result = $authService->login($data);
 
-        $user = User::where('email', $data['email'])->first();
-
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        if (! $result) {
             return response()->json([
                 'message' => 'Неверная почта или пароль.',
             ], 422);
         }
 
+        return response()->json($result);
+    }
+
+    public function me(Request $request, AuthService $authService): JsonResponse
+    {
         return response()->json([
-            'token' => $user->createToken('web')->plainTextToken,
-            'user' => ['name' => $user->name, 'email' => $user->email],
+            'user' => $authService->userData($request->user()),
         ]);
     }
 
-    public function me(Request $request)
+    public function logout(Request $request, AuthService $authService): JsonResponse
     {
-        return response()->json([
-            'user' => [
-                'name' => $request->user()->name,
-                'email' => $request->user()->email,
-            ],
-        ]);
-    }
-
-    public function logout(Request $request)
-    {
-        $request->user()->currentAccessToken()->delete();
+        $authService->logout($request->user());
 
         return response()->json(['ok' => true]);
     }
