@@ -2,28 +2,36 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\DTO\Initiatives\InitiativeFilterDto;
 use App\DTO\Initiatives\VoteInitiativeDto;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Initiatives\InitiativeFilterRequest;
 use App\Http\Requests\Initiatives\VoteInitiativeRequest;
 use App\Models\Initiative;
 use App\Services\InitiativeService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class InitiativeController extends Controller
 {
-    public function index(Request $request, InitiativeService $initiativeService): JsonResponse
-    {
+    public function index(
+        InitiativeFilterRequest $request,
+        InitiativeService $initiativeService,
+    ): JsonResponse {
+        $filters = InitiativeFilterDto::fromRequest($request);
         $userId = $request->user('sanctum')?->id;
 
-        return response()->json(['data' => $initiativeService->index($userId)]);
+        return response()->json(['data' => $initiativeService->index($userId, $filters)]);
     }
 
-    public function show(Request $request, Initiative $initiative, InitiativeService $initiativeService): JsonResponse
-    {
+    public function show(
+        InitiativeFilterRequest $request,
+        Initiative $initiative,
+        InitiativeService $initiativeService,
+    ): JsonResponse {
+        $filters = InitiativeFilterDto::fromRequest($request);
         $userId = $request->user('sanctum')?->id;
 
-        return response()->json($initiativeService->show($initiative, $userId));
+        return response()->json($initiativeService->show($initiative, $userId, $filters));
     }
 
     public function vote(VoteInitiativeRequest $request, Initiative $initiative, InitiativeService $initiativeService): JsonResponse

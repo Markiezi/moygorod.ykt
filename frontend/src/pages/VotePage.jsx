@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { api, errorText, formatDate } from '../api';
 import { Artwork } from '../art';
 import { useAuth } from '../auth';
+import DistrictFilter from '../DistrictFilter';
+import { useDistricts } from '../districts';
 import { useLang } from '../lang';
 
 const choices = ['support', 'against', 'abstain'];
@@ -11,18 +13,22 @@ const colors = { support: '#34c759', against: '#ff383c', abstain: '#b7c0ca' };
 export default function VotePage() {
   const { slug } = useParams();
   const { t, text } = useLang();
-  const { user } = useAuth();
+  const { user, verifyResidence } = useAuth();
+  const { selectedDistrictId } = useDistricts();
   const [item, setItem] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [verificationMessage, setVerificationMessage] = useState('');
+  const [residencyReference, setResidencyReference] = useState('');
 
   useEffect(() => {
     setItem(null);
     setError('');
-    api(`/initiatives/${slug}`)
+    const query = selectedDistrictId ? `?district_id=${encodeURIComponent(selectedDistrictId)}` : '';
+    api(`/initiatives/${slug}${query}`)
       .then(setItem)
       .catch(() => setError(t.loadError));
-  }, [slug, t.loadError]);
+  }, [slug, selectedDistrictId, t.loadError]);
 
   async function vote(choice) {
     setNotice('');
@@ -31,6 +37,30 @@ export default function VotePage() {
       const next = await api(`/initiatives/${slug}/ballots`, { method: 'POST', body: { choice } });
       setItem(next);
       setNotice(t.voteSaved);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  async function resendVerification() {
+    setVerificationMessage('');
+    setError('');
+    try {
+      await api('/email/verification-notification', { method: 'POST' });
+      setVerificationMessage(t.verificationSent);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  async function submitResidencyVerification(event) {
+    event.preventDefault();
+    setVerificationMessage('');
+    setError('');
+    try {
+      await verifyResidence(residencyReference);
+      setResidencyReference('');
+      setVerificationMessage(t.residencyVerified);
     } catch (err) {
       setError(errorText(err));
     }
@@ -56,6 +86,7 @@ export default function VotePage() {
         </p>
         <h1>{text(item.title)}</h1>
         <p className="lede">{closed ? t.closedBadge : t.activeBadge}{item.closed_on ? ` · ${formatDate(item.closed_on)}` : ''}</p>
+        <DistrictFilter />
       </header>
       <div className="split">
         <section className="panel results">
@@ -68,7 +99,16 @@ export default function VotePage() {
                 <span>{label}</span>
                 <strong>{value}%</strong>
               </div>
-              <div className="track"><span style={{ width: `${value}%`, background: colors[key] }} /></div>
+              <div
+                className="track"
+                role="progressbar"
+                aria-label={`${label}: ${value}%`}
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={value}
+              >
+                <span style={{ width: `${value}%`, background: colors[key] }} />
+              </div>
             </div>
           ))}
           {closed ? (
@@ -86,15 +126,34 @@ export default function VotePage() {
                     type="button"
                     className={item.my_choice === choice ? 'btn primary' : 'btn ghost'}
                     onClick={() => vote(choice)}
-                    disabled={!user}
+                    disabled={!user || !user.email_verified || !user.residency_verified}
                   >
                     {choice === 'support' ? t.support : choice === 'against' ? t.against : t.abstain}
                   </button>
                 ))}
               </div>
               {!user && <p className="hint"><Link to={`/login?next=/votes/${item.slug}`}>{t.loginToVote}</Link></p>}
+              {user && (!user.email_verified || !user.residency_verified) && (
+                <div className="verification-note">
+                  {!user.email_verified && <>
+                    <p className="hint">{t.verifyEmailNotice}</p>
+                    <button type="button" className="text-button" onClick={resendVerification}>{t.resendVerification}</button>
+                  </>}
+                  {user.email_verified && !user.residency_verified && (
+                    <form className="residency-form" onSubmit={submitResidencyVerification}>
+                      <p className="hint">{t.residencyVerificationNotice}</p>
+                      <label>
+                        {t.residencyReference}
+                        <input value={residencyReference} onChange={(event) => setResidencyReference(event.target.value)} required maxLength={255} />
+                      </label>
+                      <button type="submit" className="btn ghost">{t.verifyResidency}</button>
+                    </form>
+                  )}
+                </div>
+              )}
+              {verificationMessage && <p className="hint success-text" role="status">{verificationMessage}</p>}
               {notice && <p className="hint success-text">{notice}</p>}
-              {error && <p className="form-error">{error}</p>}
+              {error && <p className="form-error" role="alert">{error}</p>}
             </div>
           )}
         </section>

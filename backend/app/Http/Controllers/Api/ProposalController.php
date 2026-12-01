@@ -27,6 +27,7 @@ class ProposalController extends Controller
         return response()->json([
             'id' => $proposal->id,
             'title' => $proposal->title,
+            'status' => $proposal->status,
         ], 201);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Initiative extends Model
@@ -30,9 +31,17 @@ class Initiative extends Model
         return $this->hasMany(Ballot::class);
     }
 
-    public function present(?string $choice = null): array
+    public function district(): BelongsTo
     {
-        $total = $this->support_count + $this->against_count + $this->abstain_count;
+        return $this->belongsTo(District::class);
+    }
+
+    public function present(?string $choice = null, ?array $counts = null): array
+    {
+        $supportCount = $counts['support'] ?? $this->support_count;
+        $againstCount = $counts['against'] ?? $this->against_count;
+        $abstainCount = $counts['abstain'] ?? $this->abstain_count;
+        $total = $supportCount + $againstCount + $abstainCount;
 
         $percent = function (int $count) use ($total): int {
             if ($total === 0) {
@@ -50,11 +59,11 @@ class Initiative extends Model
             'status' => $this->status,
             'featured' => $this->featured,
             'closed_on' => $this->closed_on?->toDateString(),
-            'support' => $percent($this->support_count),
-            'against' => $percent($this->against_count),
-            'abstain' => $percent($this->abstain_count),
+            'support' => $percent($supportCount),
+            'against' => $percent($againstCount),
+            'abstain' => $percent($abstainCount),
             'total' => $total,
             'my_choice' => $choice,
         ];
     }
-};
+}

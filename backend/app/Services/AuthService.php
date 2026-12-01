@@ -5,6 +5,7 @@ namespace App\Services;
 use App\DTO\Auth\LoginEmailDto;
 use App\DTO\Auth\RegisterUserDto;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Hash;
 
 class AuthService
@@ -16,6 +17,8 @@ class AuthService
             'email' => $data->email,
             'password' => $data->password,
         ]);
+
+        event(new Registered($user));
 
         return $this->authenticatedUserResponse($user);
     }
@@ -33,9 +36,21 @@ class AuthService
 
     public function userData(User $user): array
     {
+        $user->loadMissing('district');
+
         return [
             'name' => $user->name,
             'email' => $user->email,
+            'email_verified' => $user->hasVerifiedEmail(),
+            'residency_verified' => $user->residency_verified_at !== null,
+            'role' => $user->role,
+            'district' => $user->district
+                ? [
+                    'id' => $user->district->id,
+                    'slug' => $user->district->slug,
+                    'name' => ['ru' => $user->district->name_ru, 'sah' => $user->district->name_sah],
+                ]
+                : null,
         ];
     }
 

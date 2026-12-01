@@ -33,6 +33,22 @@ export function AuthProvider({ children }) {
       setUser(data.user);
       return data.user;
     },
+    async updateDistrict(districtId) {
+      const data = await api('/me/district', {
+        method: 'PATCH',
+        body: { district_id: districtId },
+      });
+      setUser((current) => current ? { ...current, district: data.district } : current);
+      return data.district;
+    },
+    async verifyResidence(reference) {
+      const data = await api('/me/residency-verification', {
+        method: 'POST',
+        body: { reference },
+      });
+      setUser((current) => current ? { ...current, residency_verified: true, district: data.district } : current);
+      return data;
+    },
     async logout() {
       try {
         await api('/logout', { method: 'POST' });

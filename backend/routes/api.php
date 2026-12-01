@@ -1,17 +1,24 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DistrictController;
+use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\InitiativeController;
+use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NewsController;
 use App\Http\Controllers\Api\ProposalController;
 use App\Http\Controllers\Api\VolunteerController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:verification'])
+    ->name('verification.verify');
 
 Route::get('/initiatives', [InitiativeController::class, 'index']);
 Route::get('/initiatives/{initiative:slug}', [InitiativeController::class, 'show']);
+Route::get('/districts', [DistrictController::class, 'index']);
 
 Route::get('/news', [NewsController::class, 'index']);
 Route::get('/news/{article:slug}', [NewsController::class, 'show']);
@@ -21,7 +28,24 @@ Route::post('/volunteers', [VolunteerController::class, 'store']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
+    Route::get('/me/district', [DistrictController::class, 'profile']);
+    Route::patch('/me/district', [DistrictController::class, 'setProfileDistrict']);
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::post('/initiatives/{initiative:slug}/ballots', [InitiativeController::class, 'vote']);
+    Route::post('/email/verification-notification', [AuthController::class, 'sendVerificationNotification'])
+        ->middleware('throttle:verification');
+    Route::post('/me/residency-verification', [AuthController::class, 'verifyResidence'])
+        ->middleware(['verified', 'throttle:verification']);
+    Route::post('/initiatives/{initiative:slug}/ballots', [InitiativeController::class, 'vote'])
+        ->middleware(['verified', 'throttle:vote']);
     Route::post('/proposals', [ProposalController::class, 'store']);
+
+    Route::middleware('can:moderate')->prefix('moderation')->group(function () {
+        Route::get('/districts', [DistrictController::class, 'manageIndex']);
+        Route::get('/proposals', [ModerationController::class, 'proposals']);
+        Route::patch('/proposals/{proposal}/review', [ModerationController::class, 'reviewProposal']);
+        Route::get('/volunteers', [ModerationController::class, 'volunteers']);
+        Route::patch('/volunteers/{signup}/review', [ModerationController::class, 'reviewVolunteer']);
+        Route::post('/districts', [DistrictController::class, 'store']);
+        Route::patch('/districts/{district}', [DistrictController::class, 'update']);
+    });
 });

@@ -10,9 +10,11 @@ use Illuminate\Support\Facades\Storage;
 
 class ProposalService
 {
+    public function __construct(private readonly LocalProposalClassifier $classifier) {}
+
     public function index(ProposalSearchDto $filters): array
     {
-        $query = Proposal::query()->latest();
+        $query = Proposal::query()->where('status', 'approved')->latest();
 
         if (! empty($filters->query)) {
             $term = '%'.$filters->query.'%';
@@ -30,12 +32,17 @@ class ProposalService
 
     public function store(User $user, CreateProposalDto $data): Proposal
     {
+        $classification = $this->classifier->classify($data->title, $data->body);
         $proposal = Proposal::create([
             'user_id' => $user->id,
+            'district_id' => $user->district_id,
             'title' => $data->title,
             'category' => $data->category,
             'place' => $data->place,
             'body' => $data->body,
+            'status' => 'pending',
+            'ai_suggested_category' => $classification['category'],
+            'ai_classification_status' => $classification['status'],
         ]);
 
         foreach ($data->photos as $photo) {

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { api, errorText } from '../api';
+import { useDistricts } from '../districts';
 import { useLang } from '../lang';
 
 export default function Volunteer() {
-  const { t } = useLang();
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const { t, text } = useLang();
+  const { districts } = useDistricts();
+  const [form, setForm] = useState({ name: '', email: '', message: '', district_id: '' });
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
 
@@ -47,6 +49,13 @@ export default function Volunteer() {
               <label>{t.name}<input name="name" value={form.name} onChange={update} required /></label>
               <label>{t.email}<input name="email" type="email" value={form.email} onChange={update} required /></label>
             </div>
+            <label>
+              {t.optionalDistrict}
+              <select name="district_id" value={form.district_id} onChange={update}>
+                <option value="">{t.allDistricts}</option>
+                {districts.map((district) => <option key={district.id} value={district.id}>{text(district.name)}</option>)}
+              </select>
+            </label>
             <label>{t.message}<textarea name="message" value={form.message} onChange={update} required /></label>
             {error && <p className="form-error">{error}</p>}
             <button className="btn primary send" type="submit">{t.volunteerSend}</button>

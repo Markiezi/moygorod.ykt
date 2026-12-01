@@ -13,6 +13,8 @@ class VolunteerService
             'name' => $data->name,
             'email' => $data->email,
             'message' => $data->message,
+            'district_id' => $data->districtId,
+            'status' => 'pending',
         ]);
     }
 }

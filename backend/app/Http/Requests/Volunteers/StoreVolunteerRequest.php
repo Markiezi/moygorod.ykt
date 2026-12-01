@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Volunteers;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreVolunteerRequest extends FormRequest
 {
@@ -17,6 +18,11 @@ class StoreVolunteerRequest extends FormRequest
             'name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email', 'max:255'],
             'message' => ['required', 'string', 'max:2000'],
+            'district_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('districts', 'id')->where('is_active', true),
+            ],
         ];
     }
 

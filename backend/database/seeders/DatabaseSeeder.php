@@ -4,21 +4,12 @@ namespace Database\Seeders;
 
 use App\Models\Initiative;
 use App\Models\NewsArticle;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::query()->updateOrCreate(
-            ['email' => 'resident@moygorod.ykt.ru'],
-            [
-                'name' => 'Житель Якутска',
-                'password' => 'Yakutsk2026',
-            ],
-        );
-
         Initiative::query()->updateOrCreate(
             ['slug' => 'osveshchenie-ulicy'],
             [

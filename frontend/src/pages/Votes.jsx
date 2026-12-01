@@ -2,18 +2,22 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatDate } from '../api';
 import { Artwork } from '../art';
+import DistrictFilter from '../DistrictFilter';
+import { useDistricts } from '../districts';
 import { useLang } from '../lang';
 
 export default function Votes() {
   const { t, text } = useLang();
+  const { selectedDistrictId } = useDistricts();
   const [items, setItems] = useState([]);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    api('/initiatives')
+    const query = selectedDistrictId ? `?district_id=${encodeURIComponent(selectedDistrictId)}` : '';
+    api(`/initiatives${query}`)
       .then((data) => setItems(data.data || []))
       .catch(() => setError(true));
-  }, []);
+  }, [selectedDistrictId]);
 
   return (
     <div className="frame page-wrap">
@@ -23,6 +27,7 @@ export default function Votes() {
         <p className="lede">{t.votesLead}</p>
       </header>
       {error && <p className="form-error">{t.loadError}</p>}
+      <DistrictFilter />
       <div className="stack">
         {items.map((item) => (
           <Link className="list-card" key={item.slug} to={`/votes/${item.slug}`}>

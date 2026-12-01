@@ -4,6 +4,7 @@ import ArticlePage from './pages/ArticlePage';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import NewsPage from './pages/NewsPage';
+import Moderation from './pages/Moderation';
 import Propose from './pages/Propose';
 import Volunteer from './pages/Volunteer';
 import VotePage from './pages/VotePage';
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/news/:slug" element={<ArticlePage />} />
         <Route path="/volunteer" element={<Volunteer />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/moderation" element={<Moderation />} />
       </Routes>
     </Layout>
   );
