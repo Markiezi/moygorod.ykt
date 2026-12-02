@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\District;
 use App\Models\Initiative;
 use App\Models\NewsArticle;
 use Illuminate\Database\Seeder;
@@ -10,6 +11,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        District::query()->updateOrCreate(
+            ['slug' => 'central'],
+            [
+                'name_ru' => 'Центральный округ',
+                'name_sah' => 'Орто уокурук',
+                'is_active' => true,
+            ],
+        );
+
         Initiative::query()->updateOrCreate(
             ['slug' => 'osveshchenie-ulicy'],
             [

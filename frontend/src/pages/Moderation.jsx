@@ -6,10 +6,11 @@ import { useLang } from '../lang';
 const sections = ['proposals', 'volunteers', 'districts'];
 
 export default function Moderation() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const { t, text } = useLang();
   const [section, setSection] = useState('proposals');
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -17,9 +18,11 @@ export default function Moderation() {
   const [districtForm, setDistrictForm] = useState({ slug: '', name_ru: '', name_sah: '' });
 
   useEffect(() => {
-    if (!['moderator', 'admin'].includes(user?.role)) return undefined;
+    if (!ready || !['moderator', 'admin'].includes(user?.role)) return undefined;
 
     setError('');
+    setItems([]);
+    setLoading(true);
     const endpoint = section === 'districts'
       ? '/moderation/districts'
       : `/moderation/${section}`;
@@ -27,12 +30,13 @@ export default function Moderation() {
     let active = true;
     api(endpoint)
       .then((response) => active && setItems(response.data || []))
-      .catch((requestError) => active && setError(errorText(requestError)));
+      .catch((requestError) => active && setError(errorText(requestError)))
+      .finally(() => active && setLoading(false));
 
     return () => {
       active = false;
     };
-  }, [section, user?.role]);
+  }, [section, user?.role, ready]);
 
   async function review(item, status) {
     setBusy(true);
@@ -44,7 +48,7 @@ export default function Moderation() {
         body: { status, note: notes[item.id] || '' },
       });
       setItems((current) => current.filter((entry) => entry.id !== item.id));
-      setNotice(t.reviewSaved);
+      setNotice(section === 'proposals' && status === 'approved' ? t.proposalPublished : t.reviewSaved);
     } catch (requestError) {
       setError(errorText(requestError));
     } finally {
@@ -85,6 +89,10 @@ export default function Moderation() {
     }
   }
 
+  if (!ready) {
+    return <div className="frame page-wrap"><p className="quiet" role="status">{t.loading}</p></div>;
+  }
+
   if (!['moderator', 'admin'].includes(user?.role)) {
     return <div className="frame page-wrap"><p className="form-error" role="alert">{t.moderationForbidden}</p></div>;
   }
@@ -122,6 +130,7 @@ export default function Moderation() {
             <button type="submit" className="btn primary" disabled={busy}>{t.createDistrict}</button>
           </form>
           <div className="moderation-list">
+            {loading && <p className="quiet" role="status">{t.loading}</p>}
             {items.map((district) => (
               <article className="panel moderation-card" key={district.id}>
                 <h2>{text(district.name)}</h2>
@@ -135,7 +144,8 @@ export default function Moderation() {
         </section>
       ) : (
         <div className="moderation-list">
-          {items.map((item) => (
+          {loading && <p className="quiet" role="status">{t.loading}</p>}
+          {!loading && items.map((item) => (
             <article className="panel moderation-card" key={item.id}>
               {section === 'proposals' ? (
                 <>
@@ -168,7 +178,7 @@ export default function Moderation() {
               </div>
             </article>
           ))}
-          {!error && items.length === 0 && <p className="quiet">{t.noPending}</p>}
+          {!loading && !error && items.length === 0 && <p className="quiet">{t.noPending}</p>}
         </div>
       )}
     </div>

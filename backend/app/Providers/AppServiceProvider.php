@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\ResidentIdentityProvider;
 use App\Models\User;
+use App\Services\LocalResidentIdentityProvider;
 use App\Services\UnavailableResidentIdentityProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,6 +20,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        if ($this->app->environment('local') && config('app.debug')) {
+            $this->app->bind(
+                ResidentIdentityProvider::class,
+                fn () => new LocalResidentIdentityProvider(config('residency.local_verification_code')),
+            );
+
+            return;
+        }
+
         $this->app->bind(ResidentIdentityProvider::class, UnavailableResidentIdentityProvider::class);
     }
 

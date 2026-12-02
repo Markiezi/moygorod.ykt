@@ -10,7 +10,7 @@ class Initiative extends Model
 {
     protected $fillable = [
         'slug', 'title_ru', 'title_sah', 'summary_ru', 'summary_sah', 'image',
-        'status', 'featured', 'support_count', 'against_count', 'abstain_count', 'closed_on',
+        'status', 'featured', 'support_count', 'against_count', 'abstain_count', 'closed_on', 'district_id',
     ];
 
     protected function casts(): array

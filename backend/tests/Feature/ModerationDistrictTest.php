@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\District;
+use App\Models\Initiative;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Models\VolunteerSignup;
@@ -39,6 +40,13 @@ class ModerationDistrictTest extends TestCase
         $this->getJson('/api/proposals')
             ->assertOk()
             ->assertJsonPath('data.0.id', $proposal->id);
+
+        $initiative = Initiative::query()->where('slug', 'like', "proposal-{$proposal->id}-%")->firstOrFail();
+        $this->getJson('/api/initiatives')
+            ->assertOk()
+            ->assertJsonPath('data.0.slug', $initiative->slug)
+            ->assertJsonPath('data.0.title.ru', $proposal->title)
+            ->assertJsonPath('data.0.status', 'active');
     }
 
     public function test_changing_profile_district_invalidates_residency_verification(): void
