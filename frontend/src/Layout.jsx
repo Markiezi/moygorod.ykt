@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './auth';
 import { useDistricts } from './districts';
 import { useLang } from './lang';
+import DiamondIcon from './DiamondIcon';
 
 const links = [
   ['/', 'home', true],
@@ -10,6 +11,7 @@ const links = [
   ['/propose', 'propose', false],
   ['/news', 'news', false],
   ['/volunteer', 'volunteer', false],
+  ['/games', 'games', false],
 ];
 
 export default function Layout({ children }) {
@@ -82,6 +84,7 @@ export default function Layout({ children }) {
                   {t[key]}
                 </NavLink>
               ))}
+              {user && <span className="currency-balance" aria-label={`${t.diamonds}: ${user.diamonds || 0}`}><DiamondIcon /> {user.diamonds || 0}</span>}
               {['moderator', 'admin'].includes(user?.role) && (
                 <NavLink to="/moderation" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
                   {t.moderation}

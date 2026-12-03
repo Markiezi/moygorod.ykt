@@ -14,8 +14,8 @@ class ReviewSubmissionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'in:approved,rejected'],
-            'note' => ['nullable', 'string', 'max:2000'],
+            'status' => ['required', 'in:approved,rejected,revision_requested'],
+            'note' => ['required_if:status,revision_requested', 'nullable', 'string', 'max:2000'],
         ];
     }
 }

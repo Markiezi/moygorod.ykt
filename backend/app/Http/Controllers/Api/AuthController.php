@@ -9,10 +9,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginEmailRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\VerifyResidenceRequest;
+use App\Models\User;
 use App\Services\AuthService;
 use App\Services\ResidentIdentityService;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -35,6 +40,40 @@ class AuthController extends Controller
         }
 
         return response()->json($result);
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $request->validate(['email' => ['required', 'email', 'max:255']]);
+        Password::sendResetLink($request->only('email'));
+
+        return response()->json([
+            'message' => 'Если аккаунт с таким адресом существует, письмо для сброса пароля отправлено.',
+        ]);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $credentials = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::reset($credentials, function (User $user, string $password): void {
+            $user->forceFill([
+                'password' => $password,
+                'remember_token' => Str::random(60),
+            ])->save();
+            $user->tokens()->delete();
+            event(new PasswordReset($user));
+        });
+
+        if ($status !== PasswordBroker::PASSWORD_RESET) {
+            return response()->json(['message' => 'Ссылка недействительна или срок её действия истёк.'], 422);
+        }
+
+        return response()->json(['message' => 'Пароль изменён. Теперь войдите с новым паролем.']);
     }
 
     public function me(Request $request, AuthService $authService): JsonResponse

@@ -3,7 +3,7 @@ import { api, errorText } from '../api';
 import { useAuth } from '../auth';
 import { useLang } from '../lang';
 
-const sections = ['proposals', 'volunteers', 'districts'];
+const sections = ['proposals', 'volunteers', 'ballots', 'districts'];
 
 export default function Moderation() {
   const { user, ready } = useAuth();
@@ -15,17 +15,22 @@ export default function Moderation() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState({});
+  const [statusFilter, setStatusFilter] = useState('pending');
+  const [initiatives, setInitiatives] = useState([]);
+  const [selectedInitiative, setSelectedInitiative] = useState('');
+  const [ballotCounts, setBallotCounts] = useState(null);
+  const [ballotTotal, setBallotTotal] = useState(null);
   const [districtForm, setDistrictForm] = useState({ slug: '', name_ru: '', name_sah: '' });
 
   useEffect(() => {
-    if (!ready || !['moderator', 'admin'].includes(user?.role)) return undefined;
+    if (!ready || !['moderator', 'admin'].includes(user?.role) || section === 'ballots') return undefined;
 
     setError('');
     setItems([]);
     setLoading(true);
     const endpoint = section === 'districts'
       ? '/moderation/districts'
-      : `/moderation/${section}`;
+      : `/moderation/${section}?status=${encodeURIComponent(statusFilter)}`;
 
     let active = true;
     api(endpoint)
@@ -36,9 +41,52 @@ export default function Moderation() {
     return () => {
       active = false;
     };
-  }, [section, user?.role, ready]);
+  }, [section, statusFilter, user?.role, ready]);
+
+  useEffect(() => {
+    if (section !== 'ballots') return undefined;
+    let active = true;
+    setError('');
+    setLoading(true);
+    api('/initiatives')
+      .then((response) => {
+        if (!active) return;
+        const available = response.data || [];
+        setInitiatives(available);
+        setSelectedInitiative((current) => current || available[0]?.slug || '');
+      })
+      .catch((requestError) => active && setError(errorText(requestError)))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [section]);
+
+  useEffect(() => {
+    if (section !== 'ballots' || !selectedInitiative) return undefined;
+    let active = true;
+    setError('');
+    setLoading(true);
+    setBallotCounts(null);
+    setBallotTotal(null);
+    api(`/moderation/initiatives/${encodeURIComponent(selectedInitiative)}/ballots`)
+      .then((response) => {
+        if (!active) return;
+        setBallotCounts(response.data);
+        setBallotTotal(response.meta.total);
+      })
+      .catch((requestError) => active && setError(errorText(requestError)))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [section, selectedInitiative]);
 
   async function review(item, status) {
+    if (status === 'revision_requested' && !notes[item.id]?.trim()) {
+      setError(t.revisionNoteRequired);
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -111,7 +159,11 @@ export default function Moderation() {
             aria-selected={section === name}
             className={section === name ? 'btn primary' : 'btn ghost'}
             key={name}
-            onClick={() => { setSection(name); setNotice(''); }}
+            onClick={() => {
+              setSection(name);
+              if (name === 'volunteers' && statusFilter === 'revision_requested') setStatusFilter('pending');
+              setNotice('');
+            }}
           >
             {t[name]}
           </button>
@@ -119,6 +171,18 @@ export default function Moderation() {
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="hint success-text" role="status">{notice}</p>}
+
+      {['proposals', 'volunteers'].includes(section) && (
+        <label className="moderation-filter">
+          {t.filterStatus}
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option value="pending">{t.statusPending}</option>
+            {section === 'proposals' && <option value="revision_requested">{t.statusRevision}</option>}
+            <option value="approved">{t.statusApproved}</option>
+            <option value="rejected">{t.statusRejected}</option>
+          </select>
+        </label>
+      )}
 
       {section === 'districts' ? (
         <section className="moderation-content">
@@ -142,6 +206,32 @@ export default function Moderation() {
             ))}
           </div>
         </section>
+      ) : section === 'ballots' ? (
+        <section className="moderation-content">
+          <label className="moderation-filter">
+            {t.ballotsSelect}
+            <select value={selectedInitiative} onChange={(event) => setSelectedInitiative(event.target.value)}>
+              {initiatives.map((initiative) => (
+                <option key={initiative.slug} value={initiative.slug}>{text(initiative.title)}</option>
+              ))}
+            </select>
+          </label>
+          {loading && <p className="quiet" role="status">{t.loading}</p>}
+          {ballotTotal !== null && <p className="quiet">{t.ballotTotal}: {ballotTotal}</p>}
+          <div className="moderation-list">
+            {ballotCounts && ballotTotal > 0 && Object.entries({
+              support: t.support,
+              against: t.against,
+              abstain: t.abstain,
+            }).map(([choice, label]) => (
+              <article className="panel moderation-card ballot-card" key={choice}>
+                <h2>{label}</h2>
+                <p>{ballotCounts[choice]}</p>
+              </article>
+            ))}
+            {!error && ballotTotal === 0 && selectedInitiative && <p className="quiet">{t.ballotsEmpty}</p>}
+          </div>
+        </section>
       ) : (
         <div className="moderation-list">
           {loading && <p className="quiet" role="status">{t.loading}</p>}
@@ -149,18 +239,22 @@ export default function Moderation() {
             <article className="panel moderation-card" key={item.id}>
               {section === 'proposals' ? (
                 <>
+                  <p className="meta">{t[ statusFilter === 'pending' ? 'statusPending' : statusFilter === 'revision_requested' ? 'statusRevision' : statusFilter === 'approved' ? 'statusApproved' : 'statusRejected' ]}</p>
                   <p className="meta">{item.category} · {item.district?.name_ru || t.allDistricts}</p>
                   <h2>{item.title}</h2>
                   <p>{item.body}</p>
+                  {item.possible_duplicate_id && <p className="hint duplicate-warning">{t.possibleDuplicate} · #{item.possible_duplicate_id}</p>}
                   <p className="hint">{item.user?.name} · {item.user?.email}</p>
                   <p className="hint">{t.categorySuggestion}: {item.ai_suggested_category || t.noSuggestion}</p>
                   {item.photos?.length > 0 && <ul>{item.photos.map((photo) => <li key={photo.id}>{photo.path}</li>)}</ul>}
                 </>
               ) : (
                 <>
+                  <p className="meta">{t[statusFilter === 'pending' ? 'statusPending' : statusFilter === 'approved' ? 'statusApproved' : 'statusRejected']}</p>
                   <p className="meta">{item.district?.name_ru || t.allDistricts}</p>
                   <h2>{item.name}</h2>
                   <p>{item.message}</p>
+                  {item.possible_duplicate_id && <p className="hint duplicate-warning">{t.possibleDuplicate} · #{item.possible_duplicate_id}</p>}
                   <p className="hint">{item.email}</p>
                 </>
               )}
@@ -172,10 +266,13 @@ export default function Moderation() {
                   maxLength={2000}
                 />
               </label>
-              <div className="moderation-actions">
-                <button type="button" className="btn primary" onClick={() => review(item, 'approved')} disabled={busy}>{t.approve}</button>
-                <button type="button" className="btn ghost" onClick={() => review(item, 'rejected')} disabled={busy}>{t.reject}</button>
-              </div>
+              {item.status === 'pending' && (
+                <div className="moderation-actions">
+                  <button type="button" className="btn primary" onClick={() => review(item, 'approved')} disabled={busy}>{t.approve}</button>
+                  {section === 'proposals' && <button type="button" className="btn ghost" onClick={() => review(item, 'revision_requested')} disabled={busy}>{t.requestRevision}</button>}
+                  <button type="button" className="btn ghost" onClick={() => review(item, 'rejected')} disabled={busy}>{t.reject}</button>
+                </div>
+              )}
             </article>
           ))}
           {!loading && !error && items.length === 0 && <p className="quiet">{t.noPending}</p>}

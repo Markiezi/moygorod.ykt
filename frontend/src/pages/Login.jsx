@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { errorText } from '../api';
 import { useAuth } from '../auth';
 import { useLang } from '../lang';
+import PrivacyNotice from '../PrivacyNotice';
 
 export default function Login() {
   const { t } = useLang();
@@ -37,6 +38,7 @@ export default function Login() {
         <p className="lede">{t.loginLead}</p>
       </header>
       <form className="panel form-card login-card" onSubmit={submit}>
+        <PrivacyNotice purpose={mode === 'register' ? 'account' : 'login'} />
         {mode === 'register' && (
           <label>{t.name}<input name="name" value={form.name} onChange={update} required /></label>
         )}
@@ -47,6 +49,7 @@ export default function Login() {
         )}
         {error && <p className="form-error">{error}</p>}
         <button className="btn primary send" type="submit">{mode === 'login' ? t.login : t.register}</button>
+        {mode === 'login' && <Link className="text-button" to="/forgot-password">{t.forgotPassword}</Link>}
         <button
           className="text-button"
           type="button"

@@ -41,6 +41,7 @@ class AuthService
         return [
             'name' => $user->name,
             'email' => $user->email,
+            'diamonds' => $user->diamonds,
             'email_verified' => $user->hasVerifiedEmail(),
             'residency_verified' => $user->residency_verified_at !== null,
             'role' => $user->role,

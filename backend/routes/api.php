@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\EmailVerificationController;
+use App\Http\Controllers\Api\GameController;
 use App\Http\Controllers\Api\InitiativeController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NewsController;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password-reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
 Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
     ->middleware(['signed', 'throttle:verification'])
     ->name('verification.verify');
@@ -24,7 +27,7 @@ Route::get('/news', [NewsController::class, 'index']);
 Route::get('/news/{article:slug}', [NewsController::class, 'show']);
 
 Route::get('/proposals', [ProposalController::class, 'index']);
-Route::post('/volunteers', [VolunteerController::class, 'store']);
+Route::post('/volunteers', [VolunteerController::class, 'store'])->middleware('throttle:volunteer-submission');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
@@ -37,7 +40,15 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware(['verified', 'throttle:verification']);
     Route::post('/initiatives/{initiative:slug}/ballots', [InitiativeController::class, 'vote'])
         ->middleware(['verified', 'throttle:vote']);
-    Route::post('/proposals', [ProposalController::class, 'store']);
+    Route::get('/me/proposals', [ProposalController::class, 'mine']);
+    Route::post('/proposals', [ProposalController::class, 'store'])->middleware('throttle:proposal-submission');
+    Route::post('/proposals/drafts', [ProposalController::class, 'storeDraft'])->middleware('throttle:proposal-submission');
+    Route::patch('/me/proposals/{proposal}', [ProposalController::class, 'update'])->middleware('throttle:proposal-submission');
+    Route::post('/me/proposals/{proposal}/submit', [ProposalController::class, 'submit'])->middleware('throttle:proposal-submission');
+    Route::post('/games/geoguessr/rounds', [GameController::class, 'start'])
+        ->middleware('throttle:game');
+    Route::post('/games/geoguessr/guess', [GameController::class, 'guess'])
+        ->middleware('throttle:game');
 
     Route::middleware('can:moderate')->prefix('moderation')->group(function () {
         Route::get('/districts', [DistrictController::class, 'manageIndex']);
@@ -45,6 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/proposals/{proposal}/review', [ModerationController::class, 'reviewProposal']);
         Route::get('/volunteers', [ModerationController::class, 'volunteers']);
         Route::patch('/volunteers/{signup}/review', [ModerationController::class, 'reviewVolunteer']);
+        Route::get('/initiatives/{initiative:slug}/ballots', [ModerationController::class, 'ballots']);
         Route::post('/districts', [DistrictController::class, 'store']);
         Route::patch('/districts/{district}', [DistrictController::class, 'update']);
     });

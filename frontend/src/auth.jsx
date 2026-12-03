@@ -41,6 +41,9 @@ export function AuthProvider({ children }) {
       setUser((current) => current ? { ...current, district: data.district } : current);
       return data.district;
     },
+    updateDiamonds(diamonds) {
+      setUser((current) => current ? { ...current, diamonds } : current);
+    },
     async verifyResidence(reference) {
       const data = await api('/me/residency-verification', {
         method: 'POST',

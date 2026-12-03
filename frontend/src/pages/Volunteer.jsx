@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, errorText } from '../api';
 import { useDistricts } from '../districts';
 import { useLang } from '../lang';
+import PrivacyNotice from '../PrivacyNotice';
 
 export default function Volunteer() {
   const { t, text } = useLang();
@@ -43,6 +44,7 @@ export default function Volunteer() {
       </section>
       <form className="panel form-card volunteer-form" onSubmit={submit}>
         <h2>{t.volunteerForm}</h2>
+        <PrivacyNotice purpose="volunteer" />
         {sent ? <p className="hint success-text">{t.volunteerThanks}</p> : (
           <>
             <div className="field-row">

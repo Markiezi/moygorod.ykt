@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Ballot;
 use App\Models\District;
 use App\Models\Initiative;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -117,6 +119,47 @@ class VotingSecurityTest extends TestCase
         $this->getJson("/api/initiatives/{$initiative->slug}?district_id={$north->id}")
             ->assertOk()
             ->assertJson(['support' => 0, 'against' => 100, 'total' => 1]);
+    }
+
+    public function test_moderators_can_view_aggregate_ballot_totals_without_voter_identity(): void
+    {
+        $district = $this->createDistrict();
+        $initiative = $this->createInitiative();
+        $resident = $this->createVerifiedResident($district);
+        $anotherResident = $this->createVerifiedResident($district);
+        Ballot::query()->create([
+            'user_id' => $resident->id,
+            'initiative_id' => $initiative->id,
+            'district_id' => $district->id,
+            'choice' => 'support',
+        ]);
+        Ballot::query()->create([
+            'user_id' => $anotherResident->id,
+            'initiative_id' => $initiative->id,
+            'district_id' => $district->id,
+            'choice' => 'against',
+        ]);
+        $moderator = User::factory()->create();
+        $moderator->forceFill(['role' => 'moderator'])->save();
+
+        $this->actingAs($resident, 'sanctum')
+            ->getJson("/api/moderation/initiatives/{$initiative->slug}/ballots")
+            ->assertForbidden();
+
+        Log::shouldReceive('info')->once()->with('Moderator viewed initiative ballot totals', [
+            'moderator_id' => $moderator->id,
+            'initiative_id' => $initiative->id,
+        ]);
+
+        $this->actingAs($moderator, 'sanctum')
+            ->getJson("/api/moderation/initiatives/{$initiative->slug}/ballots")
+            ->assertOk()
+            ->assertJsonPath('data.support', 1)
+            ->assertJsonPath('data.against', 1)
+            ->assertJsonPath('data.abstain', 0)
+            ->assertJsonMissingPath('data.account_id')
+            ->assertJsonMissingPath('data.name')
+            ->assertJsonPath('meta.total', 2);
     }
 
     private function createInitiative(array $overrides = []): Initiative

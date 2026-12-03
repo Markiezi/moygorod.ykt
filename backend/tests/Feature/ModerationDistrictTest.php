@@ -23,6 +23,11 @@ class ModerationDistrictTest extends TestCase
             ->getJson('/api/moderation/proposals')
             ->assertForbidden();
 
+        $this->patchJson("/api/moderation/proposals/{$proposal->id}/review", [
+            'status' => 'approved',
+            'note' => 'Попытка без роли модератора.',
+        ])->assertForbidden();
+
         $this->getJson('/api/proposals')->assertOk()->assertJsonCount(0, 'data');
 
         $moderator = User::factory()->create();
@@ -86,6 +91,47 @@ class ModerationDistrictTest extends TestCase
             ->patchJson("/api/moderation/volunteers/{$signup->id}/review", ['status' => 'approved'])
             ->assertOk()
             ->assertJsonPath('data.status', 'approved');
+    }
+
+    public function test_moderators_can_filter_volunteer_signups_and_identify_duplicate_emails(): void
+    {
+        VolunteerSignup::query()->create([
+            'name' => 'Demo One',
+            'email' => 'same@example.test',
+            'message' => 'Готов помочь.',
+            'status' => 'pending',
+        ]);
+        VolunteerSignup::query()->create([
+            'name' => 'Demo Two',
+            'email' => ' SAME@example.test ',
+            'message' => 'Могу помочь.',
+            'status' => 'pending',
+        ]);
+
+        $moderator = User::factory()->create();
+        $moderator->forceFill(['role' => 'moderator'])->save();
+
+        $this->actingAs($moderator, 'sanctum')
+            ->getJson('/api/moderation/volunteers?status=pending')
+            ->assertOk()
+            ->assertJsonPath('data.0.possible_duplicate_id', 2)
+            ->assertJsonPath('data.1.possible_duplicate_id', 1);
+    }
+
+    public function test_volunteer_submissions_are_rate_limited(): void
+    {
+        $payload = [
+            'name' => 'Демо волонтёр',
+            'email' => 'demo@example.test',
+            'message' => 'Готов помочь соседям.',
+        ];
+
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $this->postJson('/api/volunteers', $payload)->assertCreated();
+        }
+
+        $this->postJson('/api/volunteers', $payload)->assertTooManyRequests();
+        $this->assertDatabaseCount('volunteer_signups', 3);
     }
 
     private function createProposal(User $user): Proposal

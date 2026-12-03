@@ -3,24 +3,44 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, errorText } from '../api';
 import { useAuth } from '../auth';
 import { useLang } from '../lang';
+import PrivacyNotice from '../PrivacyNotice';
 
 const DRAFT_KEY = 'moygorod_proposal_draft';
 const empty = { title: '', category: '', place: '', body: '' };
 
 export default function Propose() {
   const { t } = useLang();
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState(empty);
   const [files, setFiles] = useState([]);
   const [similar, setSimilar] = useState([]);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [sent, setSent] = useState(false);
+  const [proposals, setProposals] = useState([]);
+  const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
     const saved = sessionStorage.getItem(DRAFT_KEY);
     if (saved) setForm({ ...empty, ...JSON.parse(saved) });
   }, []);
+
+  useEffect(() => {
+    if (!ready || !user) {
+      setProposals([]);
+      return undefined;
+    }
+
+    let active = true;
+    api('/me/proposals')
+      .then((response) => active && setProposals(response.data || []))
+      .catch((requestError) => active && setError(errorText(requestError)));
+
+    return () => {
+      active = false;
+    };
+  }, [ready, user?.name]);
 
   useEffect(() => {
     if (form.title.trim().length < 3) {
@@ -39,6 +59,51 @@ export default function Propose() {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
+  function formData() {
+    const body = new FormData();
+    body.set('title', form.title);
+    body.set('category', form.category);
+    body.set('place', form.place);
+    body.set('body', form.body);
+    files.forEach((file) => body.append('photos[]', file));
+    return body;
+  }
+
+  function validDraft() {
+    if (!form.title.trim() || !form.category || !form.body.trim()) {
+      setError(t.draftNeedsFields);
+      return false;
+    }
+    return true;
+  }
+
+  async function saveDraft() {
+    setError('');
+    if (!validDraft()) return;
+    if (!user) {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+      navigate('/login?next=/propose');
+      return;
+    }
+
+    try {
+      const body = formData();
+      if (editingId) {
+        body.set('_method', 'PATCH');
+      }
+      const response = await api(editingId ? `/me/proposals/${editingId}` : '/proposals/drafts', {
+        method: 'POST',
+        form: body,
+      });
+      const proposal = response.data || response;
+      setEditingId(proposal.id);
+      setProposals((current) => [proposal, ...current.filter((item) => item.id !== proposal.id)]);
+      setNotice(t.draftSaved);
+    } catch (requestError) {
+      setError(errorText(requestError));
+    }
+  }
+
   async function submit(event) {
     event.preventDefault();
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
@@ -47,20 +112,48 @@ export default function Propose() {
       return;
     }
     setError('');
-    const body = new FormData();
-    body.set('title', form.title);
-    body.set('category', form.category);
-    body.set('place', form.place);
-    body.set('body', form.body);
-    files.forEach((file) => body.append('photos[]', file));
     try {
-      await api('/proposals', { method: 'POST', form: body });
+      if (editingId) {
+        const body = formData();
+        body.set('_method', 'PATCH');
+        await api(`/me/proposals/${editingId}`, { method: 'POST', form: body });
+        await api(`/me/proposals/${editingId}/submit`, { method: 'POST' });
+        setProposals((current) => current.map((proposal) => (
+          proposal.id === editingId ? { ...proposal, ...form, status: 'pending', moderation_note: null } : proposal
+        )));
+        setEditingId(null);
+      } else {
+        const proposal = await api('/proposals', { method: 'POST', form: formData() });
+        setProposals((current) => [proposal, ...current]);
+      }
       sessionStorage.removeItem(DRAFT_KEY);
       setSent(true);
     } catch (err) {
       setError(errorText(err));
     }
   }
+
+  function editProposal(proposal) {
+    setEditingId(proposal.id);
+    setForm({
+      title: proposal.title,
+      category: proposal.category,
+      place: proposal.place || '',
+      body: proposal.body,
+    });
+    setFiles([]);
+    setNotice('');
+    setError('');
+    setSent(false);
+  }
+
+  const statusText = {
+    draft: t.statusDraft,
+    pending: t.statusPending,
+    revision_requested: t.statusRevision,
+    approved: t.statusApproved,
+    rejected: t.statusRejected,
+  };
 
   return (
     <div className="frame page-wrap">
@@ -79,8 +172,9 @@ export default function Propose() {
             </div>
           ) : (
             <>
+              <PrivacyNotice purpose="proposal" />
               <div className="form-title">
-                <h2>{t.newInitiative}</h2>
+                <h2>{editingId ? t.editProposal : t.newInitiative}</h2>
                 <span>{t.required}</span>
               </div>
               <div className="field-row">
@@ -112,6 +206,7 @@ export default function Propose() {
               </label>
               {!user && <p className="account-note">{t.loginRequired}</p>}
               {error && <p className="form-error">{error}</p>}
+              {notice && <p className="hint success-text" role="status">{notice}</p>}
               {similar.length > 0 && (
                 <div className="similar">
                   <p>{t.similarTitle}</p>
@@ -119,7 +214,10 @@ export default function Propose() {
                 </div>
               )}
               <div className="submit-row">
-                <button className="btn primary send" type="submit">{user ? t.send : t.loginAndSend}</button>
+                <button className="btn primary send" type="submit">
+                  {editingId ? t.submitDraft : user ? t.submitForReview : t.loginAndSend}
+                </button>
+                {user && <button className="btn ghost" type="button" onClick={saveDraft}>{t.saveDraft}</button>}
                 <span>{t.checkSimilar}</span>
               </div>
             </>
@@ -145,6 +243,24 @@ export default function Propose() {
           </section>
         </aside>
       </div>
+      {user && proposals.length > 0 && (
+        <section className="my-proposals">
+          <h2>{t.myProposals}</h2>
+          <div className="moderation-list">
+            {proposals.map((proposal) => (
+              <article className="panel moderation-card" key={proposal.id}>
+                <p className="meta">{statusText[proposal.status] || proposal.status}</p>
+                <h3>{proposal.title}</h3>
+                {proposal.moderation_note && <p className="hint">{t.reviewNote}: {proposal.moderation_note}</p>}
+                {proposal.status === 'approved' && <p className="hint">{t.readonlyApproved}</p>}
+                {['draft', 'revision_requested'].includes(proposal.status) && (
+                  <button type="button" className="btn ghost" onClick={() => editProposal(proposal)}>{t.editProposal}</button>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

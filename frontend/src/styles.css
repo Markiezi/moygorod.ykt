@@ -75,6 +75,8 @@ nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   cursor: pointer;
 }
 .nav-link.active { background: var(--soft); color: var(--primary); font-weight: 600; }
+.currency-balance { display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; border-radius: 8px; background: #eaf5fb; color: #285b8f; font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; white-space: nowrap; }
+.diamond-icon { display: inline-block; width: 20px; height: 20px; flex: none; vertical-align: middle; }
 .lang-switch { color: var(--muted); padding-left: 8px; }
 .lang-switch .on { color: var(--ink); font-weight: 600; }
 
@@ -313,18 +315,102 @@ nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .login-card, .volunteer-form { max-width: 640px; margin-top: 28px; }
 .volunteer-form { margin-top: 32px; }
 .text-button { border: 0; background: transparent; color: var(--primary); font-weight: 600; text-align: left; cursor: pointer; padding: 0; }
+.privacy-notice { padding: 14px 16px; border: 1px solid #d6deef; border-radius: 10px; background: #f5f7ff; color: var(--ink); }
+.privacy-notice strong { display: block; font-size: calc(14px * var(--font-scale, 1)); }
+.privacy-notice p { margin: 6px 0 0; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.5; }
+.privacy-notice .privacy-example { font-style: italic; }
 .form-error { color: #c62828; font-size: calc(14px * var(--font-scale, 1)); margin: 8px 0; }
 .sent h2 { margin-top: 0; }
 .moderation-tabs, .moderation-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+.moderation-filter { display: flex; flex-direction: column; gap: 8px; width: min(100%, 360px); margin: 0 0 20px; font-size: calc(14px * var(--font-scale, 1)); }
+.moderation-filter select { min-height: 48px; padding: 0 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--white); }
 .moderation-content { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .moderation-list { display: grid; gap: 16px; }
 .moderation-card h2 { font-size: calc(20px * var(--font-scale, 1)); line-height: calc(28px * var(--font-scale, 1)); }
+.moderation-card h3 { margin: 8px 0; font-size: calc(19px * var(--font-scale, 1)); }
 .moderation-card p { line-height: calc(24px * var(--font-scale, 1)); overflow-wrap: anywhere; }
+.duplicate-warning { color: #8a5700; font-weight: 600; }
 .moderation-note { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .moderation-note textarea { min-height: 90px; border: 1px solid var(--field); border-radius: 8px; padding: 12px; }
 .moderation-actions { margin: 16px 0 0; }
 .district-form { position: sticky; top: 16px; }
 .district-form .btn { align-self: flex-start; }
+.my-proposals { margin-top: 38px; }
+.my-proposals > h2 { margin-bottom: 16px; font-size: calc(26px * var(--font-scale, 1)); }
+.ballot-card h2 { margin-top: 0; }
+
+.mini-games { max-width: 1296px; }
+.game-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.game-heading .pill { margin-top: 20px; background: #fff5d8; color: #966b13; }
+.game-heading .page-head h1 { margin-top: 12px; }
+.game-wallet { min-width: 118px; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 0 8px; padding: 12px 18px; border: 1px solid #cfe5f1; border-radius: 12px; background: #f0f8fc; color: #285b8f; }
+.game-wallet .diamond-icon { grid-row: span 2; width: 26px; height: 26px; }
+.game-wallet strong { font-size: 20px; }
+.game-wallet small { color: #806b43; font-size: 12px; }
+.game-card { margin-top: 28px; padding: 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--white); box-shadow: 0 8px 26px rgb(25 43 54 / 5%); }
+.game-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.game-kicker, .scene-label > span { color: var(--primary); font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; letter-spacing: .08em; }
+.game-card-head h2 { margin: 7px 0 0; font-size: calc(27px * var(--font-scale, 1)); line-height: 1.2; }
+.game-card-head p { margin: 8px 0 0; color: var(--muted); font-size: calc(14px * var(--font-scale, 1)); }
+.game-reward { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 20px; background: #eaf5fb; color: #285b8f; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; white-space: nowrap; }
+.game-reward .diamond-icon { width: 17px; height: 17px; }
+.game-play { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(330px, .75fr); gap: 22px; margin-top: 24px; align-items: stretch; }
+.game-view { position: relative; min-height: 390px; overflow: hidden; border-radius: 14px; background: var(--art-blue); }
+.game-scene { display: block; width: 100%; height: 100%; min-height: 390px; }
+.scene-label { position: absolute; right: 16px; bottom: 16px; left: 16px; padding: 15px 18px; border: 1px solid rgb(255 255 255 / 55%); border-radius: 12px; background: rgb(255 255 255 / 90%); backdrop-filter: blur(7px); }
+.scene-label p { margin: 6px 0 0; font-size: calc(15px * var(--font-scale, 1)); line-height: 1.45; }
+.game-map-panel { display: flex; flex-direction: column; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfd; }
+.map-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.map-head strong, .map-head span { display: block; }
+.map-head strong { font-size: calc(18px * var(--font-scale, 1)); }
+.map-head div > span { margin-top: 3px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.north-mark { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; }
+.yakutia-map { position: relative; width: 100%; min-height: 320px; overflow: hidden; border: 1px solid #dae3e5; border-radius: 14px; background: #eaf1f3; }
+.yandex-map-canvas { width: 100%; height: 320px; min-height: 320px; }
+.map-status { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: rgb(247 248 250 / 94%); text-align: center; }
+.map-status strong { font-size: calc(15px * var(--font-scale, 1)); }
+.map-status p { max-width: 440px; margin: 0; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
+.map-status a { color: var(--primary); font-size: calc(13px * var(--font-scale, 1)); font-weight: 600; }
+.map-fallback { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--white); }
+.map-search-fallback { flex: none; padding: 9px; background: var(--white); }
+.map-search-fallback label { display: block; margin-bottom: 5px; color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); font-weight: 600; }
+.map-search-fallback > div { display: flex; gap: 7px; }
+.map-search-fallback input { min-width: 0; height: 38px; flex: 1; padding: 0 10px; border: 1px solid var(--field); border-radius: 7px; font-size: calc(13px * var(--font-scale, 1)); }
+.map-search-fallback button { flex: none; padding: 0 12px; border: 0; border-radius: 7px; background: var(--primary); color: var(--white); font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; cursor: pointer; }
+.map-search-fallback small { display: block; margin-top: 5px; color: var(--muted); font-size: calc(9px * var(--font-scale, 1)); line-height: 1.3; }
+.map-fallback iframe { width: 100%; min-height: 120px; flex: 1; border: 0; }
+.map-open-full { flex: none; padding: 8px; color: var(--primary); font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; text-align: center; }
+.map-inline-error { position: absolute; right: 12px; bottom: 12px; left: 12px; z-index: 3; margin: 0; padding: 9px 12px; border-radius: 8px; background: #fff; color: #a32121; font-size: calc(12px * var(--font-scale, 1)); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); }
+.map-expand { position: absolute; z-index: 4; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / 10%); }
+.map-expand svg { width: 17px; height: 17px; }
+.yakutia-map.has-fallback .map-expand { top: 104px; }
+.game-map-panel > .btn { margin-top: auto; }
+.game-result { margin-top: auto; padding: 14px; border-radius: 10px; background: #f2f7f3; }
+.result-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.result-heading > div span, .result-heading > div strong { display: block; }
+.result-heading > div span { color: var(--muted); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; letter-spacing: .08em; }
+.result-heading > div strong { margin-top: 3px; font-size: calc(16px * var(--font-scale, 1)); }
+.result-heading b { display: inline-flex; align-items: center; gap: 4px; color: #285b8f; white-space: nowrap; }
+.result-heading b .diamond-icon { width: 18px; height: 18px; }
+.result-metrics { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0; padding-top: 10px; border-top: 1px solid #dfe9e1; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.result-metrics strong { display: block; margin-top: 3px; color: var(--ink); font-size: calc(15px * var(--font-scale, 1)); }
+.game-login { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 280px; text-align: center; }
+.game-login-icon { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 50%; background: #fff5d8; color: #966b13; font-size: 25px; }
+.game-login-icon .diamond-icon { width: 30px; height: 30px; }
+.game-login h3 { margin: 14px 0 0; font-size: calc(22px * var(--font-scale, 1)); }
+.game-login p, .game-message { color: var(--muted); font-size: calc(14px * var(--font-scale, 1)); }
+.game-footnote { display: flex; align-items: flex-start; gap: 12px; margin-top: 18px; padding: 16px 18px; border-radius: 12px; background: #f0f8fc; color: #4c6780; }
+.game-footnote .diamond-icon { width: 21px; height: 21px; }
+.game-footnote p { margin: 0; font-size: calc(13px * var(--font-scale, 1)); line-height: 1.5; }
+.map-modal-backdrop { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 18px; background: rgb(15 27 38 / 58%); }
+.map-modal { display: flex; width: min(1200px, 100%); height: min(850px, 100%); min-height: 0; flex-direction: column; padding: 20px; border-radius: 16px; background: var(--white); box-shadow: 0 18px 70px rgb(0 0 0 / 28%); }
+.map-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; }
+.map-modal-header span { color: var(--primary); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; letter-spacing: .08em; }
+.map-modal-header h2 { margin: 4px 0 0; font-size: calc(22px * var(--font-scale, 1)); }
+.map-modal-close { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; background: var(--white); font-size: 28px; line-height: 1; cursor: pointer; }
+.map-modal-hint { margin: 12px 0 0; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
+.yakutia-map.expanded { min-height: 0; flex: 1; }
+.yakutia-map.expanded .yandex-map-canvas { height: 100%; min-height: 0; }
 
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 html[data-text-size="large"] { --font-scale: 1.2; }
@@ -388,4 +474,12 @@ html[data-contrast="high"] .btn:disabled { opacity: 0.8; }
   .moderation-content { grid-template-columns: minmax(0, 1fr); }
   .district-form { position: static; }
   .moderation-tabs .btn { flex: 1 1 100%; }
+  .game-heading, .game-card-head { align-items: flex-start; flex-direction: column; }
+  .game-wallet { align-self: flex-start; }
+  .game-play { grid-template-columns: minmax(0, 1fr); }
+  .game-card { padding: 18px; }
+  .game-view, .game-scene { min-height: 280px; }
+  .map-modal-backdrop { padding: 0; }
+  .map-modal { width: 100%; height: 100%; padding: 14px; border-radius: 0; }
+  .map-modal-header h2 { font-size: calc(18px * var(--font-scale, 1)); }
 }

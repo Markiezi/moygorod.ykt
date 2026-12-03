@@ -8,6 +8,7 @@ use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -56,5 +57,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function district(): BelongsTo
     {
         return $this->belongsTo(District::class);
+    }
+
+    public function geoguessrRounds(): HasMany
+    {
+        return $this->hasMany(GeoguessrRound::class);
+    }
+
+    public function currencyTransactions(): HasMany
+    {
+        return $this->hasMany(CurrencyTransaction::class);
     }
 }

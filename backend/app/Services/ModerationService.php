@@ -9,30 +9,51 @@ use App\Models\User;
 use App\Models\VolunteerSignup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ModerationService
 {
-    public function pendingProposals(): array
+    public function proposals(string $status): array
     {
         return Proposal::query()
-            ->where('status', 'pending')
+            ->where('status', $status)
+            ->addSelect([
+                'possible_duplicate_id' => DB::table('proposals as duplicate')
+                    ->select('duplicate.id')
+                    ->whereRaw('LOWER(TRIM(duplicate.title)) = LOWER(TRIM(proposals.title))')
+                    ->whereColumn('duplicate.id', '!=', 'proposals.id')
+                    ->whereIn('duplicate.status', ['pending', 'approved'])
+                    ->oldest('duplicate.id')
+                    ->limit(1),
+            ])
             ->with([
                 'user:id,name,email',
                 'district:id,name_ru,name_sah',
                 'photos:id,proposal_id,path',
             ])
-            ->oldest()
+            ->oldest('created_at')
+            ->orderBy('id')
             ->get()
             ->all();
     }
 
-    public function pendingVolunteerSignups(): array
+    public function volunteerSignups(string $status): array
     {
         return VolunteerSignup::query()
-            ->where('status', 'pending')
+            ->where('status', $status)
+            ->addSelect([
+                'possible_duplicate_id' => DB::table('volunteer_signups as duplicate')
+                    ->select('duplicate.id')
+                    ->whereRaw('LOWER(TRIM(duplicate.email)) = LOWER(TRIM(volunteer_signups.email))')
+                    ->whereColumn('duplicate.id', '!=', 'volunteer_signups.id')
+                    ->whereIn('duplicate.status', ['pending', 'approved'])
+                    ->oldest('duplicate.id')
+                    ->limit(1),
+            ])
             ->with(['district:id,name_ru,name_sah'])
-            ->oldest()
+            ->oldest('created_at')
+            ->orderBy('id')
             ->get()
             ->all();
     }
@@ -68,6 +89,12 @@ class ModerationService
         ReviewSubmissionDto $data,
     ): VolunteerSignup {
         $this->ensurePending($signup->status);
+
+        if (! in_array($data->status, ['approved', 'rejected'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'Для волонтёрской заявки доступны только одобрение или отклонение.',
+            ]);
+        }
 
         $signup->update([
             'status' => $data->status,

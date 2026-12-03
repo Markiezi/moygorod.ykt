@@ -6,6 +6,7 @@ import { useAuth } from '../auth';
 import DistrictFilter from '../DistrictFilter';
 import { useDistricts } from '../districts';
 import { useLang } from '../lang';
+import PrivacyNotice from '../PrivacyNotice';
 
 const choices = ['support', 'against', 'abstain'];
 const colors = { support: '#34c759', against: '#ff383c', abstain: '#b7c0ca' };
@@ -142,6 +143,7 @@ export default function VotePage() {
                   {user.email_verified && !user.residency_verified && (
                     <form className="residency-form" onSubmit={submitResidencyVerification}>
                       <p className="hint">{t.residencyVerificationNotice}</p>
+                      <PrivacyNotice purpose="residency" />
                       <label>
                         {t.residencyReference}
                         <input value={residencyReference} onChange={(event) => setResidencyReference(event.target.value)} required maxLength={255} />

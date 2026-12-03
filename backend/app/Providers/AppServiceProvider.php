@@ -6,6 +6,7 @@ use App\Contracts\ResidentIdentityProvider;
 use App\Models\User;
 use App\Services\LocalResidentIdentityProvider;
 use App\Services\UnavailableResidentIdentityProvider;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,6 +39,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('moderate', fn (User $user) => in_array($user->role, ['moderator', 'admin'], true));
+        ResetPassword::createUrlUsing(fn (User $user, string $token): string => rtrim(config('services.frontend_url'), '/')
+            .'/reset-password?'.http_build_query([
+                'token' => $token,
+                'email' => $user->getEmailForPasswordReset(),
+            ]));
 
         RateLimiter::for('api', function (Request $request) {
             $userId = $request->user()?->getAuthIdentifier();
@@ -72,6 +78,35 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('verification', function (Request $request) {
             return Limit::perMinute(6)->by('verification-ip:'.$request->ip());
+        });
+
+        RateLimiter::for('game', function (Request $request) {
+            $userId = $request->user()?->getAuthIdentifier();
+
+            return Limit::perMinute(30)->by('game-user:'.($userId ?: $request->ip()));
+        });
+
+        RateLimiter::for('password-reset', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by('password-reset-ip:'.$request->ip()),
+                Limit::perHour(5)->by('password-reset-email:'.Str::lower((string) $request->input('email'))),
+            ];
+        });
+
+        RateLimiter::for('proposal-submission', function (Request $request) {
+            $userId = $request->user()?->getAuthIdentifier();
+
+            return [
+                Limit::perMinute(5)->by('proposal-ip:'.$request->ip()),
+                Limit::perHour(5)->by('proposal-user:'.($userId ?: $request->ip())),
+            ];
+        });
+
+        RateLimiter::for('volunteer-submission', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by('volunteer-ip:'.$request->ip()),
+                Limit::perHour(3)->by('volunteer-email:'.Str::lower((string) $request->input('email'))),
+            ];
         });
     }
 }
