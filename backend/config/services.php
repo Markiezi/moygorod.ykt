@@ -40,4 +40,8 @@ return [
         ],
     ],
 
+    'demo_features' => [
+        'enabled' => env('DEMO_FEATURES_ENABLED', env('APP_ENV', 'production') !== 'production'),
+    ],
+
 ];

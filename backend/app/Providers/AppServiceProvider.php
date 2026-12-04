@@ -103,9 +103,32 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('volunteer-submission', function (Request $request) {
+            $userId = $request->user()?->getAuthIdentifier();
+            $identity = $userId
+                ? 'user:'.$userId
+                : 'email:'.Str::lower((string) $request->input('email', $request->ip()));
+
             return [
                 Limit::perMinute(3)->by('volunteer-ip:'.$request->ip()),
-                Limit::perHour(3)->by('volunteer-email:'.Str::lower((string) $request->input('email'))),
+                Limit::perHour(3)->by('volunteer-identity:'.$identity),
+            ];
+        });
+
+        RateLimiter::for('fundraising-donation', function (Request $request) {
+            $userId = $request->user()?->getAuthIdentifier();
+
+            return [
+                Limit::perMinute(5)->by('fundraising-ip:'.$request->ip()),
+                Limit::perHour(20)->by('fundraising-user:'.($userId ?: $request->ip())),
+            ];
+        });
+
+        RateLimiter::for('demo-card-binding', function (Request $request) {
+            $userId = $request->user()?->getAuthIdentifier();
+
+            return [
+                Limit::perMinute(5)->by('demo-card-user:'.($userId ?: $request->ip())),
+                Limit::perHour(10)->by('demo-card-ip:'.$request->ip()),
             ];
         });
     }

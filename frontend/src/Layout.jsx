@@ -3,22 +3,24 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './auth';
 import { useDistricts } from './districts';
 import { useLang } from './lang';
-import DiamondIcon from './DiamondIcon';
+import BrandLogo from './BrandLogo';
 
 const links = [
   ['/', 'home', true],
   ['/votes', 'votes', false],
   ['/propose', 'propose', false],
   ['/news', 'news', false],
+  ['/fundraising', 'fundraising', false],
   ['/volunteer', 'volunteer', false],
   ['/games', 'games', false],
 ];
 
 export default function Layout({ children }) {
   const { t, lang, setLang } = useLang();
-  const { user, logout, updateDistrict } = useAuth();
+  const { user, updateDistrict } = useAuth();
   const { districts, districtsError } = useDistricts();
   const [districtError, setDistrictError] = useState('');
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const [largeText, setLargeText] = useState(() => localStorage.getItem('moygorod_large_text') === 'true');
   const [highContrast, setHighContrast] = useState(() => localStorage.getItem('moygorod_high_contrast') === 'true');
 
@@ -45,46 +47,36 @@ export default function Layout({ children }) {
     <div className="page">
       <header className="site-header">
         <div className="frame">
-          <div className="topline">
-            <span>{t.tagline}</span>
-            <div className="topline-tools">
-              <button
-                type="button"
-                className="accessibility-toggle"
-                aria-pressed={largeText}
-                aria-label={t.largeText}
-                onClick={() => setLargeText((value) => !value)}
-              >
-                A+
-              </button>
-              <button
-                type="button"
-                className="accessibility-toggle"
-                aria-pressed={highContrast}
-                aria-label={t.highContrast}
-                onClick={() => setHighContrast((value) => !value)}
-              >
-                {t.contrast}
-              </button>
-              <span>moygorod.ykt.ru</span>
-            </div>
-          </div>
-          <div className="divider" />
           <div className="bar">
             <NavLink to="/" className="brand">
-              <img src="/images/logo.png" alt="" width={42} height={42} />
+              <BrandLogo />
               <span>
                 <strong>{t.brand}</strong>
                 <small>{t.brandSub}</small>
               </span>
             </NavLink>
-            <nav aria-label={t.mainNavigation}>
+            <button
+              type="button"
+              className="menu-toggle"
+              aria-expanded={navigationOpen}
+              aria-controls="main-navigation"
+              aria-label={t.mainNavigation}
+              onClick={() => setNavigationOpen((value) => !value)}
+            >
+              <span aria-hidden="true">☰</span>
+            </button>
+            <nav id="main-navigation" className={navigationOpen ? 'main-navigation open' : 'main-navigation'} aria-label={t.mainNavigation}>
               {links.map(([to, key, end]) => (
-                <NavLink key={to} to={to} end={end} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={() => setNavigationOpen(false)}
+                  className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
+                >
                   {t[key]}
                 </NavLink>
               ))}
-              {user && <span className="currency-balance" aria-label={`${t.diamonds}: ${user.diamonds || 0}`}><DiamondIcon /> {user.diamonds || 0}</span>}
               {['moderator', 'admin'].includes(user?.role) && (
                 <NavLink to="/moderation" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
                   {t.moderation}
@@ -100,13 +92,51 @@ export default function Layout({ children }) {
                 <span> / </span>
                 <span className={lang === 'sah' ? 'on' : ''}>САХА</span>
               </button>
+              <div className="accessibility-tools">
+                <button
+                  type="button"
+                  className="accessibility-toggle"
+                  aria-pressed={largeText}
+                  aria-label={t.largeText}
+                  onClick={() => setLargeText((value) => !value)}
+                >
+                  A+
+                </button>
+                <button
+                  type="button"
+                  className="accessibility-toggle"
+                  aria-pressed={highContrast}
+                  aria-label={t.highContrast}
+                  onClick={() => setHighContrast((value) => !value)}
+                >
+                  {t.contrast}
+                </button>
+              </div>
             </nav>
+            <div className="header-actions">
+              {user ? (
+                <NavLink to="/profile" className="btn ghost login-btn">{t.profile}</NavLink>
+              ) : (
+                <NavLink to="/login" className="btn ghost login-btn">{t.login}</NavLink>
+              )}
+            </div>
+          </div>
+          <div className={navigationOpen ? 'mobile-shortcuts nav-open' : 'mobile-shortcuts'}>
+            <NavLink className="mobile-shortcut" to="/" end onClick={() => setNavigationOpen(false)}>{t.home}</NavLink>
             {user ? (
-              <button type="button" className="btn ghost login-btn" onClick={logout}>{t.logout}</button>
+              <NavLink className="mobile-shortcut" to="/profile" onClick={() => setNavigationOpen(false)}>{t.profile}</NavLink>
             ) : (
-              <NavLink to="/login" className="btn ghost login-btn">{t.login}</NavLink>
+              <NavLink className="mobile-shortcut" to="/login" onClick={() => setNavigationOpen(false)}>{t.login}</NavLink>
             )}
           </div>
+          <button
+            type="button"
+            className="mobile-accessibility"
+            aria-pressed={largeText}
+            onClick={() => setLargeText((value) => !value)}
+          >
+            {t.accessibilityVersion}
+          </button>
           {user && (
             <div className="profile-district">
               <label>

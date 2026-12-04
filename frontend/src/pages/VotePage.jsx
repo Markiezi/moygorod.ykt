@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, errorText, formatDate } from '../api';
 import { Artwork } from '../art';
 import { useAuth } from '../auth';
+import DiamondBalance from '../DiamondBalance';
 import DistrictFilter from '../DistrictFilter';
 import { useDistricts } from '../districts';
 import { useLang } from '../lang';
@@ -81,10 +82,11 @@ export default function VotePage() {
 
   return (
     <div className="frame page-wrap">
-      <header className="page-head">
+      <header className="page-head with-diamond-balance">
         <p className="crumbs">
           <Link to="/">{t.home}</Link> <span>/</span> <Link to="/votes">{t.votes}</Link> <span>/</span> {t.resultsCrumb}
         </p>
+        <DiamondBalance />
         <h1>{text(item.title)}</h1>
         <p className="lede">{closed ? t.closedBadge : t.activeBadge}{item.closed_on ? ` · ${formatDate(item.closed_on)}` : ''}</p>
         <DistrictFilter />

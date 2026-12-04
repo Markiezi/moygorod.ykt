@@ -253,7 +253,8 @@ export default function Moderation() {
                   <p className="meta">{t[statusFilter === 'pending' ? 'statusPending' : statusFilter === 'approved' ? 'statusApproved' : 'statusRejected']}</p>
                   <p className="meta">{item.district?.name_ru || t.allDistricts}</p>
                   <h2>{item.name}</h2>
-                  <p>{item.message}</p>
+                  <p>{item.activity ? t.volunteerActivityNames[item.activity] : item.message}</p>
+                  {item.age != null && <p className="hint">{t.age}: {item.age}</p>}
                   {item.possible_duplicate_id && <p className="hint duplicate-warning">{t.possibleDuplicate} · #{item.possible_duplicate_id}</p>}
                   <p className="hint">{item.email}</p>
                 </>

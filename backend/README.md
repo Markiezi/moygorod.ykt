@@ -57,3 +57,7 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Demo identity and fundraising
+
+`DEMO_FEATURES_ENABLED` enables a clearly labeled mock Gosuslugi identity and simulated donations. It defaults to enabled outside production and must remain disabled in production unless intentionally configured otherwise. The demo has no Gosuslugi OAuth or payment-provider connection and never charges money. Card binding stores only the demo card brand and last four digits; full card numbers and CVV are not accepted or persisted. Real payments require a hosted/tokenized integration with a payment provider.

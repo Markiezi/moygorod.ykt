@@ -1,69 +1,137 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, errorText } from '../api';
-import { useDistricts } from '../districts';
+import { useAuth } from '../auth';
 import { useLang } from '../lang';
 import PrivacyNotice from '../PrivacyNotice';
 
 export default function Volunteer() {
-  const { t, text } = useLang();
-  const { districts } = useDistricts();
-  const [form, setForm] = useState({ name: '', email: '', message: '', district_id: '' });
+  const { t } = useLang();
+  const { user, ready } = useAuth();
+  const [signups, setSignups] = useState([]);
+  const [selectedActivity, setSelectedActivity] = useState('');
   const [error, setError] = useState('');
-  const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState('');
 
-  function update(event) {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-  }
+  useEffect(() => {
+    if (!ready || !user) {
+      setSignups([]);
+      return undefined;
+    }
 
-  async function submit(event) {
-    event.preventDefault();
+    let active = true;
+    api('/me/volunteers')
+      .then((response) => active && setSignups(response.data || []))
+      .catch((requestError) => active && setError(errorText(requestError)));
+
+    return () => {
+      active = false;
+    };
+  }, [ready, user?.email]);
+
+  async function confirmResponse() {
+    setLoading(true);
     setError('');
     try {
-      await api('/volunteers', { method: 'POST', body: form });
-      setSent(true);
-    } catch (err) {
-      setError(errorText(err));
+      const response = await api('/me/volunteers', {
+        method: 'POST',
+        body: { activity: selectedActivity, consent: true },
+      });
+      setSignups((current) => [
+        ...current.filter((signup) => signup.activity !== response.data.activity),
+        response.data,
+      ]);
+      setSelectedActivity('');
+      setSuccess(t.volunteerThanks);
+    } catch (requestError) {
+      setError(errorText(requestError));
+    } finally {
+      setLoading(false);
     }
   }
 
+  const profileComplete = Boolean(user?.name && user?.age !== null && user?.age !== undefined);
+  const selectedOpportunity = t.volunteerCards.find(([, , , activity]) => activity === selectedActivity);
+
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap volunteer-page">
       <header className="page-head">
-        <p className="crumbs">{t.home} <span>/</span> {t.volunteer}</p>
+        <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.volunteer}</p>
         <h1>{t.volunteerTitle}</h1>
         <p className="lede">{t.volunteerLead}</p>
       </header>
-      <section className="action-grid">
-        {t.volunteerCards.map(([index, title, caption]) => (
-          <article className="action-card" key={index}>
-            <span className="index">{index}</span>
-            <h3>{title}</h3>
-            <p>{caption}</p>
-          </article>
-        ))}
+      {success && <p className="hint success-text volunteer-success" role="status">{success}</p>}
+      {error && !selectedActivity && <p className="form-error" role="alert">{error}</p>}
+      <section className="volunteer-opportunities" aria-label={t.volunteerTitle}>
+        {t.volunteerCards.map(([index, title, caption, activity]) => {
+          const alreadyResponded = signups.some((signup) => signup.activity === activity);
+
+          return (
+            <article className="volunteer-opportunity" key={activity}>
+              <span className="index">{index}</span>
+              <h2>{title}</h2>
+              <p>{caption}</p>
+              {!user ? (
+                <Link className="btn primary" to="/login?next=%2Fvolunteer">{t.volunteerLoginRequired}</Link>
+              ) : alreadyResponded ? (
+                <span className="volunteer-status">{t.volunteerResponded}</span>
+              ) : !profileComplete ? (
+                <Link className="btn primary" to="/profile">{t.volunteerProfileLink}</Link>
+              ) : (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => { setSelectedActivity(activity); setError(''); }}
+                >
+                  {t.volunteerRespond}
+                </button>
+              )}
+            </article>
+          );
+        })}
       </section>
-      <form className="panel form-card volunteer-form" onSubmit={submit}>
-        <h2>{t.volunteerForm}</h2>
-        <PrivacyNotice purpose="volunteer" />
-        {sent ? <p className="hint success-text">{t.volunteerThanks}</p> : (
-          <>
-            <div className="field-row">
-              <label>{t.name}<input name="name" value={form.name} onChange={update} required /></label>
-              <label>{t.email}<input name="email" type="email" value={form.email} onChange={update} required /></label>
+
+      {selectedActivity && selectedOpportunity && user && (
+        <div
+          className="volunteer-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !loading) setSelectedActivity('');
+          }}
+        >
+          <section className="volunteer-modal" role="dialog" aria-modal="true" aria-labelledby="volunteer-consent-title">
+            <button
+              type="button"
+              className="volunteer-modal-close"
+              aria-label={t.volunteerCancel}
+              onClick={() => setSelectedActivity('')}
+              disabled={loading}
+            >
+              ×
+            </button>
+            <span className="index">{selectedOpportunity[0]}</span>
+            <h2 id="volunteer-consent-title">{t.volunteerConsentTitle}</h2>
+            <p className="volunteer-modal-opportunity">{selectedOpportunity[1]}</p>
+            <PrivacyNotice purpose="volunteer" />
+            <p>{t.volunteerConsentText}</p>
+            <dl className="volunteer-shared-data">
+              <div><dt>{t.fullName}</dt><dd>{user.name}</dd></div>
+              <div><dt>{t.age}</dt><dd>{user.age}</dd></div>
+              <div><dt>{t.email}</dt><dd>{user.email}</dd></div>
+            </dl>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <div className="profile-actions">
+              <button type="button" className="btn primary" onClick={confirmResponse} disabled={loading}>
+                {loading ? t.loading : t.volunteerConsentConfirm}
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setSelectedActivity('')} disabled={loading}>
+                {t.volunteerCancel}
+              </button>
             </div>
-            <label>
-              {t.optionalDistrict}
-              <select name="district_id" value={form.district_id} onChange={update}>
-                <option value="">{t.allDistricts}</option>
-                {districts.map((district) => <option key={district.id} value={district.id}>{text(district.name)}</option>)}
-              </select>
-            </label>
-            <label>{t.message}<textarea name="message" value={form.message} onChange={update} required /></label>
-            {error && <p className="form-error">{error}</p>}
-            <button className="btn primary send" type="submit">{t.volunteerSend}</button>
-          </>
-        )}
-      </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatDate } from '../api';
 import { Artwork } from '../art';
+import DiamondBalance from '../DiamondBalance';
 import DistrictFilter from '../DistrictFilter';
 import { useDistricts } from '../districts';
 import { useLang } from '../lang';
@@ -21,8 +22,9 @@ export default function Votes() {
 
   return (
     <div className="frame page-wrap">
-      <header className="page-head">
+      <header className="page-head with-diamond-balance">
         <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.votes}</p>
+        <DiamondBalance />
         <h1>{t.votesTitle}</h1>
         <p className="lede">{t.votesLead}</p>
       </header>

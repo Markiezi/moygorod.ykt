@@ -28,6 +28,11 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'district_id',
+        'age',
+        'identity_provider',
+        'demo_card_brand',
+        'demo_card_last_four',
+        'demo_card_bound_at',
     ];
 
     /**
@@ -50,6 +55,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'residency_verified_at' => 'datetime',
+            'demo_card_bound_at' => 'datetime',
+            'age' => 'integer',
             'password' => 'hashed',
         ];
     }
@@ -67,5 +74,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function currencyTransactions(): HasMany
     {
         return $this->hasMany(CurrencyTransaction::class);
+    }
+
+    public function fundraisingDonations(): HasMany
+    {
+        return $this->hasMany(FundraisingDonation::class);
+    }
+
+    public function volunteerSignups(): HasMany
+    {
+        return $this->hasMany(VolunteerSignup::class);
     }
 }

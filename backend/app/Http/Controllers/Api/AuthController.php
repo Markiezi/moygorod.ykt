@@ -8,6 +8,7 @@ use App\DTO\Auth\VerifyResidenceDto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginEmailRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Requests\Auth\VerifyResidenceRequest;
 use App\Models\User;
 use App\Services\AuthService;
@@ -40,6 +41,13 @@ class AuthController extends Controller
         }
 
         return response()->json($result);
+    }
+
+    public function loginWithDemoGosuslugi(AuthService $authService): JsonResponse
+    {
+        abort_unless(config('services.demo_features.enabled'), 404);
+
+        return response()->json($authService->loginWithDemoGosuslugi());
     }
 
     public function forgotPassword(Request $request): JsonResponse
@@ -80,6 +88,18 @@ class AuthController extends Controller
     {
         return response()->json([
             'user' => $authService->userData($request->user()),
+        ]);
+    }
+
+    public function updateProfile(
+        UpdateProfileRequest $request,
+        AuthService $authService,
+    ): JsonResponse {
+        $user = $request->user();
+        $user->fill($request->validated())->save();
+
+        return response()->json([
+            'user' => $authService->userData($user),
         ]);
     }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, errorText } from '../api';
 import { useAuth } from '../auth';
+import DiamondBalance from '../DiamondBalance';
 import { useLang } from '../lang';
 import PrivacyNotice from '../PrivacyNotice';
 
@@ -157,8 +158,9 @@ export default function Propose() {
 
   return (
     <div className="frame page-wrap">
-      <header className="page-head">
+      <header className="page-head with-diamond-balance">
         <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.proposeCrumb}</p>
+        <DiamondBalance />
         <h1>{t.proposeTitle}</h1>
         <p className="lede">{t.proposeLead}</p>
       </header>

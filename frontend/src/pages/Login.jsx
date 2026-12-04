@@ -7,12 +7,13 @@ import PrivacyNotice from '../PrivacyNotice';
 
 export default function Login() {
   const { t } = useLang();
-  const { login, register } = useAuth();
+  const { login, register, loginWithGosuslugiDemo } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '', password_confirmation: '' });
   const [error, setError] = useState('');
+  const [demoLoading, setDemoLoading] = useState(false);
 
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -27,6 +28,19 @@ export default function Login() {
       navigate(params.get('next') || '/');
     } catch (err) {
       setError(errorText(err));
+    }
+  }
+
+  async function demoLogin() {
+    setDemoLoading(true);
+    setError('');
+    try {
+      await loginWithGosuslugiDemo();
+      navigate(params.get('next') || '/profile');
+    } catch (requestError) {
+      setError(errorText(requestError));
+    } finally {
+      setDemoLoading(false);
     }
   }
 
@@ -49,6 +63,11 @@ export default function Login() {
         )}
         {error && <p className="form-error">{error}</p>}
         <button className="btn primary send" type="submit">{mode === 'login' ? t.login : t.register}</button>
+        {mode === 'login' && (
+          <button className="btn gosuslugi-demo" type="button" onClick={demoLogin} disabled={demoLoading}>
+            {demoLoading ? t.loading : t.gosuslugiDemoLogin}
+          </button>
+        )}
         {mode === 'login' && <Link className="text-button" to="/forgot-password">{t.forgotPassword}</Link>}
         <button
           className="text-button"

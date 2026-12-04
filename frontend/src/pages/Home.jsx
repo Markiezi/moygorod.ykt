@@ -17,7 +17,9 @@ export default function Home() {
         if (!alive) return;
         const list = votes.data || [];
         setFeatured(list.find((item) => item.featured) || list[0] || null);
-        setArticles((news.data || []).slice(0, 3));
+        const newsList = news.data || [];
+        const featuredNews = newsList.find((item) => item.topic === 'people') || newsList[0];
+        setArticles(featuredNews ? [featuredNews] : []);
       })
       .catch((err) => alive && setError(errorText(err) || t.loadError));
     return () => {
@@ -48,6 +50,7 @@ export default function Home() {
         )}
       </section>
 
+      <h2 className="participation-title">{t.participationTitle}</h2>
       <section className="action-grid">
         <article className="action-card">
           <span className="index">01</span>
@@ -66,6 +69,24 @@ export default function Home() {
           <h3>{t.step3Title}</h3>
           <p>{t.step3Text}</p>
           <Link to="/news">{t.step3Link}</Link>
+        </article>
+      </section>
+
+      <section className="mobile-action-list" aria-label={t.participationTitle}>
+        <article>
+          <h3>{t.mobileVoteTitle}</h3>
+          <p>{t.mobileVoteText}</p>
+          <Link to="/votes">{t.mobileVoteLink}</Link>
+        </article>
+        <article>
+          <h3>{t.mobileVolunteerTitle}</h3>
+          <p>{t.mobileVolunteerText}</p>
+          <Link to="/volunteer">{t.mobileVolunteerLink}</Link>
+        </article>
+        <article>
+          <h3>{t.mobileSupportTitle}</h3>
+          <p>{t.mobileSupportText}</p>
+          <Link to="/votes">{t.mobileSupportLink}</Link>
         </article>
       </section>
 

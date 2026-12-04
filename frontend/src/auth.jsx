@@ -27,6 +27,12 @@ export function AuthProvider({ children }) {
       setUser(data.user);
       return data.user;
     },
+    async loginWithGosuslugiDemo() {
+      const data = await api('/login/gosuslugi-demo', { method: 'POST' });
+      setToken(data.token);
+      setUser(data.user);
+      return data.user;
+    },
     async register(payload) {
       const data = await api('/register', { method: 'POST', body: payload });
       setToken(data.token);
@@ -43,6 +49,12 @@ export function AuthProvider({ children }) {
     },
     updateDiamonds(diamonds) {
       setUser((current) => current ? { ...current, diamonds } : current);
+    },
+    updateProfile(profile) {
+      setUser((current) => current ? { ...current, ...profile } : current);
+    },
+    updateDemoCard(demoCard) {
+      setUser((current) => current ? { ...current, demo_card: demoCard } : current);
     },
     async verifyResidence(reference) {
       const data = await api('/me/residency-verification', {

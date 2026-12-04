@@ -7,6 +7,7 @@ use App\DTO\Auth\RegisterUserDto;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthService
 {
@@ -34,6 +35,26 @@ class AuthService
         return $this->authenticatedUserResponse($user);
     }
 
+    public function loginWithDemoGosuslugi(): array
+    {
+        $user = User::query()->firstOrCreate(
+            ['email' => 'demo-user@gosuslugi.example.test'],
+            [
+                'name' => 'Анна Демонстрационная Тестовая',
+                'age' => 32,
+                'identity_provider' => 'gosuslugi_demo',
+                'password' => Str::random(48),
+            ],
+        );
+        $user->forceFill([
+            'name' => 'Анна Демонстрационная Тестовая',
+            'age' => 32,
+            'identity_provider' => 'gosuslugi_demo',
+        ])->save();
+
+        return $this->authenticatedUserResponse($user);
+    }
+
     public function userData(User $user): array
     {
         $user->loadMissing('district');
@@ -41,7 +62,16 @@ class AuthService
         return [
             'name' => $user->name,
             'email' => $user->email,
+            'age' => $user->age,
+            'identity_provider' => $user->identity_provider,
             'diamonds' => $user->diamonds,
+            'demo_card' => $user->demo_card_bound_at
+                ? [
+                    'brand' => $user->demo_card_brand,
+                    'last_four' => $user->demo_card_last_four,
+                    'bound_at' => $user->demo_card_bound_at->toISOString(),
+                ]
+                : null,
             'email_verified' => $user->hasVerifiedEmail(),
             'residency_verified' => $user->residency_verified_at !== null,
             'role' => $user->role,

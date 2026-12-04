@@ -15,22 +15,28 @@ const SCENES = {
   river: { sky: '#d6e8ed', land: '#aabfa5', peak: '#879b91' },
 };
 
-function LocationScene({ scene }) {
+function LocationScene({ scene, idPrefix = 'game', decorative = false }) {
   const colors = SCENES[scene] || SCENES.pillars;
 
   return (
-    <svg className="game-scene" viewBox="0 0 800 340" role="img" aria-label="Пейзаж Якутии">
+    <svg
+      className="game-scene"
+      viewBox="0 0 800 340"
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : 'Пейзаж Якутии'}
+      aria-hidden={decorative || undefined}
+    >
       <defs>
-        <linearGradient id="game-sky" x2="0" y2="1">
+        <linearGradient id={`${idPrefix}-sky`} x2="0" y2="1">
           <stop stopColor={colors.sky} />
           <stop offset="1" stopColor="#f4f3e8" />
         </linearGradient>
-        <linearGradient id="game-river" x2="0" y2="1">
+        <linearGradient id={`${idPrefix}-river`} x2="0" y2="1">
           <stop stopColor="#b7d5d9" />
           <stop offset="1" stopColor="#7eafb7" />
         </linearGradient>
       </defs>
-      <rect width="800" height="340" fill="url(#game-sky)" />
+      <rect width="800" height="340" fill={`url(#${idPrefix}-sky)`} />
       <circle cx="650" cy="72" r="31" fill="#fff4c4" opacity=".8" />
       <path d="M0 224 104 126l72 70 111-113 119 141 104-102 136 111 92-85 62 70v122H0Z" fill={colors.peak} opacity=".68" />
       <path d="M0 245q100-32 195 5t192-2q105-36 209 7t204-2v87H0Z" fill={colors.land} />
@@ -47,9 +53,9 @@ function LocationScene({ scene }) {
         </g>
       )}
       {scene === 'ice' && <path d="M0 264q135-41 258-8t260-5q146-34 282 0v89H0Z" fill="#ecf7f5" />}
-      {scene === 'lake' && <path d="M0 253q185-18 356 16t444-4v75H0Z" fill="url(#game-river)" />}
+      {scene === 'lake' && <path d="M0 253q185-18 356 16t444-4v75H0Z" fill={`url(#${idPrefix}-river)`} />}
       {scene === 'mountains' && <path d="m245 214 85-97 65 80 63-110 112 131 85-81 100 104H0Z" fill="#889ba0" />}
-      {scene === 'river' && <path d="M0 264q171-33 315 9t260-9q124-34 225 6v70H0Z" fill="url(#game-river)" />}
+      {scene === 'river' && <path d="M0 264q171-33 315 9t260-9q124-34 225 6v70H0Z" fill={`url(#${idPrefix}-river)`} />}
       <path d="M0 281q100-24 194 7t188-1q108-27 204 2t214-4" fill="none" stroke="#738e7a" strokeWidth="6" opacity=".5" />
       <g fill="#6c8273">
         <path d="m54 265 18-61 18 61Zm36 3 14-48 15 48Zm603 2 17-57 18 57Zm42-4 13-44 14 44Z" />
@@ -122,6 +128,7 @@ export default function MiniGames() {
   }
 
   const title = lang === 'ru' ? 'ГеоГессер: Якутия' : 'ГеоГессер: Саха сирэ';
+  const gameCards = t.gameCards;
 
   return (
     <div className="page-wrap frame mini-games">
@@ -135,7 +142,30 @@ export default function MiniGames() {
         {user && <div className="game-wallet"><DiamondIcon /><strong>{user.diamonds || 0}</strong><small>{t.diamonds}</small></div>}
       </header>
 
-      <section className="game-card" aria-labelledby="geoguessr-title">
+      <section className="game-catalog" aria-labelledby="game-catalog-title">
+        <h2 id="game-catalog-title">{t.gameCatalogTitle}</h2>
+        <div className="game-catalog-grid">
+          {gameCards.map(([id, gameTitle, description, scene, available]) => (
+            <article className={available ? 'game-tile available' : 'game-tile'} key={id}>
+              <LocationScene scene={scene} idPrefix={`tile-${id}`} decorative />
+              <div className="game-tile-content">
+                <span className={available ? 'game-tile-status available' : 'game-tile-status'}>
+                  {available ? t.gameAvailable : t.gameComingSoon}
+                </span>
+                <h3>{gameTitle}</h3>
+                <p>{description}</p>
+                {available ? (
+                  <a className="text-link" href="#game-panel">{t.gamePlay}</a>
+                ) : (
+                  <span className="game-tile-soon">{t.gameComingSoon}</span>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="game-card game-panel" id="game-panel" aria-labelledby="geoguessr-title">
         <div className="game-card-head">
           <div>
             <span className="game-kicker">{lang === 'ru' ? 'ГЕОГРАФИЯ • РЕСПУБЛИКА САХА' : 'САХА СИР • ГЕОГРАФИЯ'}</span>
@@ -158,7 +188,7 @@ export default function MiniGames() {
           <>
             <div className="game-play">
               <div className="game-view">
-                <LocationScene scene={round?.scene || 'pillars'} />
+                <LocationScene scene={round?.scene || 'pillars'} idPrefix="active-game" />
                 <div className="scene-label">
                   <span>{lang === 'ru' ? 'ЯКУТИЯ' : 'САХА СИРЭ'}</span>
                   {round && <p>{round.clue[lang] || round.clue.ru}</p>}
