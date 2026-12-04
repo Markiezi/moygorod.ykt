@@ -15,6 +15,13 @@ const SCENES = {
   river: { sky: '#d6e8ed', land: '#aabfa5', peak: '#879b91' },
 };
 
+const MATCH_BOARD = [
+  'circle', 'circle', 'circle', 'square',
+  'triangle', 'square', 'star', 'circle',
+  'square', 'triangle', 'circle', 'star',
+  'star', 'circle', 'triangle', 'square',
+];
+
 function LocationScene({ scene, idPrefix = 'game', decorative = false }) {
   const colors = SCENES[scene] || SCENES.pillars;
 
@@ -64,6 +71,41 @@ function LocationScene({ scene, idPrefix = 'game', decorative = false }) {
   );
 }
 
+function GameCover({ id, scene }) {
+  if (id === 'city-quiz') {
+    return (
+      <div className="game-cover game-cover-quiz" aria-hidden="true">
+        <div className="quiz-cover-card">
+          <div className="quiz-cover-portrait">
+            <svg viewBox="0 0 64 64">
+              <circle cx="32" cy="21" r="13" fill="#c6c6c6" />
+              <path d="M8 62c2-17 10-25 24-25s22 8 24 25" fill="#b3b3b3" />
+            </svg>
+          </div>
+          <strong>Кто это человек?</strong>
+        </div>
+        <div className="quiz-cover-answers"><span /><span /></div>
+      </div>
+    );
+  }
+
+  if (id === 'three-in-row') {
+    const pieces = ['circle', 'circle', 'square', 'triangle', 'star', 'triangle', 'circle', 'triangle', 'square', 'star', 'star', 'circle', 'square', 'triangle', 'star', 'square', 'circle', 'star', 'triangle', 'square', 'circle', 'triangle', 'star', 'square'];
+    return (
+      <div className="game-cover game-cover-match" aria-hidden="true">
+        {pieces.map((piece, index) => <span className={`match-piece ${piece}`} key={`${piece}-${index}`} />)}
+      </div>
+    );
+  }
+
+  return (
+    <div className="game-cover game-cover-city" aria-hidden="true">
+      <LocationScene scene={scene} idPrefix={`tile-${id}`} decorative />
+      <span>ЯКУТСК</span>
+    </div>
+  );
+}
+
 export default function MiniGames() {
   const { user, ready, updateDiamonds } = useAuth();
   const { lang, t } = useLang();
@@ -73,6 +115,11 @@ export default function MiniGames() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [activeGame, setActiveGame] = useState(null);
+  const [matchSelection, setMatchSelection] = useState([]);
+  const [miniGameResult, setMiniGameResult] = useState(null);
+  const [miniGameError, setMiniGameError] = useState('');
+  const [miniGameLoading, setMiniGameLoading] = useState(false);
   const startedForUser = useRef(null);
 
   useEffect(() => {
@@ -103,11 +150,30 @@ export default function MiniGames() {
   }
 
   useEffect(() => {
-    if (ready && user && startedForUser.current !== user.email) {
+    if (ready && user && activeGame === 'geoguessr' && startedForUser.current !== user.email) {
       startedForUser.current = user.email;
       startRound();
     }
-  }, [ready, user]);
+  }, [ready, user, activeGame]);
+
+  function playGame(gameId) {
+    if (gameId !== activeGame) {
+      startedForUser.current = null;
+      setActiveGame(gameId);
+      setMatchSelection([]);
+      setMiniGameResult(null);
+      setMiniGameError('');
+      setError('');
+      setRound(null);
+      setResult(null);
+      setGuess(null);
+      return;
+    }
+
+    setMiniGameResult(null);
+    setMiniGameError('');
+    if (gameId === 'geoguessr' && user) startRound();
+  }
 
   async function submitGuess() {
     if (!guess || !round) return;
@@ -127,8 +193,48 @@ export default function MiniGames() {
     }
   }
 
-  const title = lang === 'ru' ? 'ГеоГессер: Якутия' : 'ГеоГессер: Саха сирэ';
+  async function submitMiniGame(payload) {
+    setMiniGameLoading(true);
+    setMiniGameError('');
+    try {
+      const response = await api('/games/mini-games/claim', { method: 'POST', body: payload });
+      if (!response.correct) {
+        setMiniGameError(lang === 'ru' ? 'Пока неверно — попробуйте ещё раз.' : 'Бэлиэ буолбат — хатылыаҥ.');
+        setMatchSelection([]);
+        return;
+      }
+      setMiniGameResult(response);
+      updateDiamonds(response.diamonds);
+    } catch (requestError) {
+      setMiniGameError(errorText(requestError));
+      setMatchSelection([]);
+    } finally {
+      setMiniGameLoading(false);
+    }
+  }
+
+  function selectMatchPiece(index) {
+    if (miniGameLoading || miniGameResult) return;
+    const selection = matchSelection.includes(index)
+      ? matchSelection.filter((item) => item !== index)
+      : [...matchSelection, index];
+
+    if (selection.length === 3) {
+      setMatchSelection(selection);
+      submitMiniGame({ game_id: 'three-in-row', selection });
+      return;
+    }
+
+    setMatchSelection(selection);
+    setMiniGameError('');
+  }
+
+  const title = lang === 'ru' ? 'Угадай место в Якутии' : 'Саха сирин сирин таай';
   const gameCards = t.gameCards;
+  const activeGameInfo = gameCards.find(([id]) => id === activeGame);
+  const quizAnswers = lang === 'ru'
+    ? [['Лена', 'lena'], ['Колыма', 'kolyma'], ['Алдан', 'aldan']]
+    : [['Өлүөнэ', 'lena'], ['Халыма', 'kolyma'], ['Алдан', 'aldan']];
 
   return (
     <div className="page-wrap frame mini-games">
@@ -136,26 +242,35 @@ export default function MiniGames() {
       <header className="page-head game-heading">
         <div>
           <span className="pill">{lang === 'ru' ? 'ИГРАЙ И ОТКРЫВАЙ ЯКУТИЮ' : 'САХА СИРИН ААР'}</span>
-          <h1>{lang === 'ru' ? 'Мини-игры' : 'Кыра оонньуулар'}</h1>
+          <h1>{t.miniGames}</h1>
           <p className="lede">{lang === 'ru' ? 'Исследуйте родной край и получайте алмазы за точные ответы.' : 'Төрөөбүт дойдугун билиҥ, алмаастар хомуй.'}</p>
         </div>
-        {user && <div className="game-wallet"><DiamondIcon /><strong>{user.diamonds || 0}</strong><small>{t.diamonds}</small></div>}
+        <div className="game-header-actions">
+          <Link className="btn ghost" to="/games/bonuses">{t.gameShop}</Link>
+          <button type="button" className="game-help" title={t.gameHelpTitle} aria-label={t.gameHelpTitle}>?</button>
+          <div className="game-wallet">
+            <strong>{t.diamonds}: {Number(user?.diamonds || 0).toLocaleString('ru-RU')}</strong>
+            <DiamondIcon />
+          </div>
+        </div>
       </header>
 
       <section className="game-catalog" aria-labelledby="game-catalog-title">
-        <h2 id="game-catalog-title">{t.gameCatalogTitle}</h2>
+        <div className="game-catalog-head">
+          <h2 id="game-catalog-title">{t.gameCatalogTitle}</h2>
+          <button type="button" className="game-catalog-sort">{t.gameSortPopular}⌄</button>
+        </div>
         <div className="game-catalog-grid">
           {gameCards.map(([id, gameTitle, description, scene, available]) => (
             <article className={available ? 'game-tile available' : 'game-tile'} key={id}>
-              <LocationScene scene={scene} idPrefix={`tile-${id}`} decorative />
+              <GameCover id={id} scene={scene} />
+              {available && <span className="game-tile-reward">+10 <DiamondIcon /></span>}
               <div className="game-tile-content">
-                <span className={available ? 'game-tile-status available' : 'game-tile-status'}>
-                  {available ? t.gameAvailable : t.gameComingSoon}
-                </span>
+                {!available && <span className="game-tile-status">{t.gameComingSoon}</span>}
                 <h3>{gameTitle}</h3>
                 <p>{description}</p>
                 {available ? (
-                  <a className="text-link" href="#game-panel">{t.gamePlay}</a>
+                  <button className="text-link" type="button" onClick={() => playGame(id)}>{t.gamePlay}</button>
                 ) : (
                   <span className="game-tile-soon">{t.gameComingSoon}</span>
                 )}
@@ -165,7 +280,14 @@ export default function MiniGames() {
         </div>
       </section>
 
-      <section className="game-card game-panel" id="game-panel" aria-labelledby="geoguessr-title">
+      <section className="game-reward-info">
+        <h2>{lang === 'ru' ? 'Что важно знать' : 'Туһалаах билии'}</h2>
+        <p>{t.gameRewardNote}</p>
+      </section>
+
+      {activeGame === 'geoguessr' && (
+        <>
+        <section className="game-card game-panel" id="game-panel" aria-labelledby="geoguessr-title">
         <div className="game-card-head">
           <div>
             <span className="game-kicker">{lang === 'ru' ? 'ГЕОГРАФИЯ • РЕСПУБЛИКА САХА' : 'САХА СИР • ГЕОГРАФИЯ'}</span>
@@ -241,6 +363,82 @@ export default function MiniGames() {
         <DiamondIcon />
         <p>{lang === 'ru' ? 'Алмазы начисляются за раунд автоматически: чем ближе ваша отметка к месту, тем больше награда. Сейчас получить их можно только в ГеоГессере.' : 'Бэлиэ сөп түбэһэр буоллаҕына алмаас элбэх буолуо. Билигин ГеоГессер оонньуутунан эрэ алмаас хомуйуохха сөп.'}</p>
       </div>
+        </>
+      )}
+      {activeGame && activeGame !== 'geoguessr' && (
+        <section className="game-card game-panel mini-game-panel" aria-labelledby="mini-game-title">
+          <div className="game-card-head">
+            <div>
+              <span className="game-kicker">{lang === 'ru' ? 'МИНИ-ИГРА • РЕСПУБЛИКА САХА' : 'КЫРА ООННЬУУ • САХА СИР'}</span>
+              <h2 id="mini-game-title">{activeGameInfo?.[1]}</h2>
+              <p>{activeGameInfo?.[2]}</p>
+            </div>
+            <span className="game-reward"><DiamondIcon /> {lang === 'ru' ? '+10 алмазов раз в день' : 'Күн аайы +10 алмаас'}</span>
+          </div>
+          {!ready ? (
+            <p className="game-message">{t.loading}</p>
+          ) : !user ? (
+            <div className="game-login">
+              <div className="game-login-icon"><DiamondIcon /></div>
+              <h3>{lang === 'ru' ? 'Войдите, чтобы играть' : 'Оонньуурга киир'}</h3>
+              <p>{lang === 'ru' ? 'Алмазы сохраняются в вашем аккаунте.' : 'Алмаастар аккаунккар хараҕар.'}</p>
+              <Link to="/login?next=%2Fgames" className="btn primary">{t.login}</Link>
+            </div>
+          ) : activeGame === 'city-quiz' ? (
+            <div className="mini-game-content">
+              <h3>{lang === 'ru' ? 'Какая река протекает у Ленских столбов?' : 'Өлүөнэ өтөхтэрин аттыгар туох өрүс аҕыйый?'}</h3>
+              <div className="quiz-choices">
+                {quizAnswers.map(([answer, value]) => (
+                  <button
+                    className="btn ghost"
+                    type="button"
+                    key={value}
+                    disabled={miniGameLoading || Boolean(miniGameResult)}
+                    onClick={() => submitMiniGame({ game_id: 'city-quiz', answer: value })}
+                  >
+                    {miniGameLoading ? t.loading : answer}
+                  </button>
+                ))}
+              </div>
+              {miniGameError && <p className="form-error" role="alert">{miniGameError}</p>}
+              {miniGameResult && (
+                <p className="mini-game-result" role="status">
+                  {miniGameResult.diamonds_earned
+                    ? (lang === 'ru' ? `Верно! +${miniGameResult.diamonds_earned} алмазов.` : `Сөп! +${miniGameResult.diamonds_earned} алмаас.`)
+                    : (lang === 'ru' ? 'Награда за эту игру уже получена сегодня.' : 'Бүгүн бу оонньуу бонуса ылыллыбыт.')}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="mini-game-content">
+              <h3>{lang === 'ru' ? 'Выберите три одинаковые фигуры в ряд.' : 'Үс тэҥ фигураны тэҥҥэ тал.'}</h3>
+              <div className="mini-game-board">
+                {MATCH_BOARD.map((piece, index) => (
+                  <button
+                    type="button"
+                    className={`match-cell${matchSelection.includes(index) ? ' selected' : ''}`}
+                    key={`${piece}-${index}`}
+                    aria-label={`${lang === 'ru' ? 'Фигура' : 'Фигура'} ${index + 1}`}
+                    aria-pressed={matchSelection.includes(index)}
+                    disabled={miniGameLoading || Boolean(miniGameResult)}
+                    onClick={() => selectMatchPiece(index)}
+                  >
+                    <span className={`match-piece ${piece}`} />
+                  </button>
+                ))}
+              </div>
+              {miniGameError && <p className="form-error" role="alert">{miniGameError}</p>}
+              {miniGameResult && (
+                <p className="mini-game-result" role="status">
+                  {miniGameResult.diamonds_earned
+                    ? (lang === 'ru' ? `Готово! +${miniGameResult.diamonds_earned} алмазов.` : `Сөп! +${miniGameResult.diamonds_earned} алмаас.`)
+                    : (lang === 'ru' ? 'Награда за эту игру уже получена сегодня.' : 'Бүгүн бу оонньуу бонуса ылыллыбыт.')}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
       {mapExpanded && (
         <div className="map-modal-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setMapExpanded(false);

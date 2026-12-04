@@ -81,7 +81,7 @@ export default function VotePage() {
   ];
 
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap vote-detail-page">
       <header className="page-head with-diamond-balance">
         <p className="crumbs">
           <Link to="/">{t.home}</Link> <span>/</span> <Link to="/votes">{t.votes}</Link> <span>/</span> {t.resultsCrumb}

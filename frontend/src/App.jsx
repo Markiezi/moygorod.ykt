@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from './Layout';
 import ArticlePage from './pages/ArticlePage';
+import BonusShop from './pages/BonusShop';
 import ForgotPassword from './pages/ForgotPassword';
 import Fundraising from './pages/Fundraising';
 import Home from './pages/Home';
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="/fundraising" element={<Fundraising />} />
         <Route path="/news/:slug" element={<ArticlePage />} />
         <Route path="/volunteer" element={<Volunteer />} />
+        <Route path="/games/bonuses" element={<BonusShop />} />
         <Route path="/games" element={<MiniGames />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

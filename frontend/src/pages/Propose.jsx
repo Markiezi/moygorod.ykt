@@ -157,7 +157,7 @@ export default function Propose() {
   };
 
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap propose-page">
       <header className="page-head with-diamond-balance">
         <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.proposeCrumb}</p>
         <DiamondBalance />

@@ -19,7 +19,7 @@ export default function ArticlePage() {
   if (!article) return <div className="frame page-wrap"><p className="form-error">{t.loadError}</p></div>;
 
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap article-page">
       <header className="page-head">
         <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> <Link to="/news">{t.news}</Link></p>
         <p className="meta">{t.topics[article.topic]}   ·   {formatDate(article.published_on)}</p>

@@ -24,6 +24,12 @@ export default function Layout({ children }) {
   const [largeText, setLargeText] = useState(() => localStorage.getItem('moygorod_large_text') === 'true');
   const [highContrast, setHighContrast] = useState(() => localStorage.getItem('moygorod_high_contrast') === 'true');
 
+  function toggleAccessibility() {
+    const enabled = !largeText && !highContrast;
+    setLargeText(enabled);
+    setHighContrast(enabled);
+  }
+
   useEffect(() => {
     document.documentElement.dataset.textSize = largeText ? 'large' : 'normal';
     localStorage.setItem('moygorod_large_text', String(largeText));
@@ -47,6 +53,17 @@ export default function Layout({ children }) {
     <div className="page">
       <header className="site-header">
         <div className="frame">
+          <div className="site-topline">
+            <span>{t.siteTagline}</span>
+            <button
+              type="button"
+              className="accessibility-link"
+              aria-pressed={largeText || highContrast}
+              onClick={toggleAccessibility}
+            >
+              {t.accessibilityVersion}
+            </button>
+          </div>
           <div className="bar">
             <NavLink to="/" className="brand">
               <BrandLogo />
@@ -92,32 +109,12 @@ export default function Layout({ children }) {
                 <span> / </span>
                 <span className={lang === 'sah' ? 'on' : ''}>САХА</span>
               </button>
-              <div className="accessibility-tools">
-                <button
-                  type="button"
-                  className="accessibility-toggle"
-                  aria-pressed={largeText}
-                  aria-label={t.largeText}
-                  onClick={() => setLargeText((value) => !value)}
-                >
-                  A+
-                </button>
-                <button
-                  type="button"
-                  className="accessibility-toggle"
-                  aria-pressed={highContrast}
-                  aria-label={t.highContrast}
-                  onClick={() => setHighContrast((value) => !value)}
-                >
-                  {t.contrast}
-                </button>
-              </div>
             </nav>
             <div className="header-actions">
               {user ? (
-                <NavLink to="/profile" className="btn ghost login-btn">{t.profile}</NavLink>
+                <NavLink to="/profile" className="btn primary login-btn">{t.profile}</NavLink>
               ) : (
-                <NavLink to="/login" className="btn ghost login-btn">{t.login}</NavLink>
+                <NavLink to="/login" className="btn primary login-btn">{t.login}</NavLink>
               )}
             </div>
           </div>
@@ -129,14 +126,6 @@ export default function Layout({ children }) {
               <NavLink className="mobile-shortcut" to="/login" onClick={() => setNavigationOpen(false)}>{t.login}</NavLink>
             )}
           </div>
-          <button
-            type="button"
-            className="mobile-accessibility"
-            aria-pressed={largeText}
-            onClick={() => setLargeText((value) => !value)}
-          >
-            {t.accessibilityVersion}
-          </button>
           {user && (
             <div className="profile-district">
               <label>

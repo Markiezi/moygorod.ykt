@@ -59,6 +59,10 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('throttle:game');
     Route::post('/games/geoguessr/guess', [GameController::class, 'guess'])
         ->middleware('throttle:game');
+    Route::post('/games/mini-games/claim', [GameController::class, 'claimMiniGameReward'])
+        ->middleware('throttle:game');
+    Route::post('/games/bonuses/redeem', [GameController::class, 'redeemBonus'])
+        ->middleware('throttle:game');
 
     Route::middleware('can:moderate')->prefix('moderation')->group(function () {
         Route::get('/districts', [DistrictController::class, 'manageIndex']);

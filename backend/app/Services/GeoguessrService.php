@@ -111,7 +111,13 @@ class GeoguessrService
             [$targetLatitude, $targetLongitude] = $location['coordinates'];
             $distance = $this->distanceMeters($latitude, $longitude, $targetLatitude, $targetLongitude);
             $score = (int) round(5000 * exp(-$distance / 2000));
-            $diamonds = max(1, intdiv($score, 500));
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $earnedToday = CurrencyTransaction::query()
+                ->where('user_id', $user->id)
+                ->where('source', 'geoguessr')
+                ->whereDate('created_at', now()->toDateString())
+                ->exists();
+            $diamonds = $earnedToday ? 0 : max(1, intdiv($score, 500));
 
             $round->forceFill([
                 'guess_latitude' => $latitude,
@@ -122,14 +128,15 @@ class GeoguessrService
                 'completed_at' => now(),
             ])->save();
 
-            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $lockedUser->increment('diamonds', $diamonds);
-            CurrencyTransaction::query()->create([
-                'user_id' => $user->id,
-                'source' => 'geoguessr',
-                'event_id' => 'geoguessr-round:'.$round->id,
-                'amount' => $diamonds,
-            ]);
+            if ($diamonds > 0) {
+                $lockedUser->increment('diamonds', $diamonds);
+                CurrencyTransaction::query()->create([
+                    'user_id' => $user->id,
+                    'source' => 'geoguessr',
+                    'event_id' => 'geoguessr-round:'.$round->id,
+                    'amount' => $diamonds,
+                ]);
+            }
 
             return $this->result($round, $lockedUser->fresh(), $location);
         });

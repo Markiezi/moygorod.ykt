@@ -45,7 +45,7 @@ export default function Login() {
   }
 
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap auth-page">
       <header className="page-head">
         <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.login}</p>
         <h1>{mode === 'login' ? t.loginTitle : t.createAccount}</h1>

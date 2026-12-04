@@ -48,7 +48,7 @@ export default function Profile() {
 
   if (!user) {
     return (
-      <div className="frame page-wrap">
+      <div className="frame page-wrap profile-page">
         <header className="page-head">
           <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.profile}</p>
           <h1>{t.profileTitle}</h1>
@@ -59,7 +59,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap profile-page">
       <header className="page-head">
         <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.profile}</p>
         <h1>{t.profileTitle}</h1>

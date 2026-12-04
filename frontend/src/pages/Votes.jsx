@@ -21,7 +21,7 @@ export default function Votes() {
   }, [selectedDistrictId]);
 
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap votes-page">
       <header className="page-head with-diamond-balance">
         <p className="crumbs"><Link to="/">{t.home}</Link> <span>/</span> {t.votes}</p>
         <DiamondBalance />

@@ -52,6 +52,31 @@ class GeoguessrCurrencyTest extends TestCase
         ]);
     }
 
+    public function test_geoguessr_rewards_are_limited_to_one_round_per_day(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user, 'sanctum');
+
+        $firstRound = $this->postJson('/api/games/geoguessr/rounds')->assertOk()->json('round_id');
+        $firstResult = $this->postJson('/api/games/geoguessr/guess', [
+            'round_id' => $firstRound,
+            'latitude' => 62.0278,
+            'longitude' => 129.7042,
+        ])->assertOk();
+
+        $secondRound = $this->postJson('/api/games/geoguessr/rounds')->assertOk()->json('round_id');
+        $this->postJson('/api/games/geoguessr/guess', [
+            'round_id' => $secondRound,
+            'latitude' => 62.0278,
+            'longitude' => 129.7042,
+        ])->assertOk()
+            ->assertJsonPath('diamonds_earned', 0)
+            ->assertJsonPath('diamonds', $firstResult->json('diamonds'));
+
+        $this->assertDatabaseCount('currency_transactions', 1);
+        $this->assertSame($firstResult->json('diamonds'), $user->fresh()->diamonds);
+    }
+
     public function test_game_rounds_require_authentication_and_guesses_are_validated(): void
     {
         $this->postJson('/api/games/geoguessr/rounds')->assertUnauthorized();

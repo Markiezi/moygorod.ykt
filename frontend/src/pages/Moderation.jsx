@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, errorText } from '../api';
 import { useAuth } from '../auth';
 import { useLang } from '../lang';
@@ -148,6 +149,7 @@ export default function Moderation() {
   return (
     <div className="frame page-wrap moderation-page">
       <header className="page-head">
+        <p className="crumbs"><Link to="/">{t.home}</Link><span>/</span>{t.moderation}</p>
         <h1>{t.moderationTitle}</h1>
         <p className="lede">{t.moderationLead}</p>
       </header>

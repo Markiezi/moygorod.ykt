@@ -33,7 +33,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="frame page-wrap">
+    <div className="frame page-wrap auth-page">
       <header className="page-head">
         <p className="crumbs"><Link to="/login">{t.login}</Link> <span>/</span> {t.resetPassword}</p>
         <h1>{t.resetPassword}</h1>
